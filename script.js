@@ -90,9 +90,7 @@ function initApp() {
 function getGuestCodeFromURL() {
     const urlParams = new URLSearchParams(window.location.search);
     const rawCode = (urlParams.get('g') || '').trim();
-    // Batasi kode pendek hanya huruf/angka/strip/underscore (maks 24 karakter)
-    const cleanCode = rawCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
-    return cleanCode;
+    return rawCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 4);
 }
 
 function applyGuestProfile({ code = "", name = "Tamu Undangan", category = "" }) {
@@ -115,7 +113,6 @@ function applyGuestProfile({ code = "", name = "Tamu Undangan", category = "" })
         }
     }
 
-    // Isi otomatis kolom nama di form RSVP jika nama tamu spesifik tersedia
     if (DOM.rsvp.name && STATE.guestName !== "Tamu Undangan" && !DOM.rsvp.name.value) {
         DOM.rsvp.name.value = STATE.guestName;
     }
@@ -125,12 +122,7 @@ async function resolveGuestFromDatabase() {
     const code = getGuestCodeFromURL();
     STATE.guestCode = code;
 
-    if (!code) {
-        applyGuestProfile({ code: "", name: "Tamu Undangan", category: "" });
-        return;
-    }
-
-    if (!STATE.isFirebaseActive || !STATE.db) {
+    if (!code || !STATE.isFirebaseActive || !STATE.db) {
         applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
         return;
     }
@@ -382,7 +374,6 @@ async function logGiftCopyClick(btn) {
             copiedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
     } catch (err) {
-        // Kegagalan log tidak boleh mengganggu pengalaman salin rekening tamu
         console.warn("Log salin rekening gagal dicatat:", err);
     }
 }
@@ -480,7 +471,11 @@ function initFirebaseRSVP() {
         .orderBy("waktu_submit", "desc")
         .onSnapshot((snap) => {
             STATE.allWishes = [];
-            snap.forEach(doc => STATE.allWishes.push(doc.data()));
+            snap.forEach(doc => {
+                const data = doc.data() || {};
+                if (data.hiddenOnSite === true) return;
+                STATE.allWishes.push({ id: doc.id, ...data });
+            });
             renderWishes();
         }, (error) => {
             console.error("Firebase Snapshot Error:", error);
@@ -511,6 +506,9 @@ function initFirebaseRSVP() {
             kehadiran: cleanKehadiran,
             ucapan: cleanUcapan,
             guestCode: STATE.guestCode || null,
+            hiddenOnSite: false,
+            adminReply: "",
+            adminReaction: "",
             waktu_submit: firebase.firestore.FieldValue.serverTimestamp()
         };
 
@@ -556,6 +554,9 @@ function initLocalStorageFallback() {
                 kehadiran: DOM.rsvp.attendance.value,
                 ucapan: DOM.rsvp.wish.value.trim(),
                 guestCode: STATE.guestCode || null,
+                hiddenOnSite: false,
+                adminReply: "",
+                adminReaction: "",
                 waktu_submit: new Date().toISOString()
             };
             STATE.allWishes.unshift(newWish);
@@ -609,6 +610,28 @@ function renderWishes() {
         headerEl.appendChild(badgeEl);
         itemEl.appendChild(headerEl);
         itemEl.appendChild(textEl);
+
+        if (w.adminReply || w.adminReaction) {
+            const replyBox = document.createElement('div');
+            replyBox.className = 'admin-reply-box';
+
+            const labelEl = document.createElement('span');
+            labelEl.className = 'admin-reply-label';
+            labelEl.textContent = w.adminReaction
+                ? `Taufik & Rahma ${w.adminReaction}`
+                : 'Taufik & Rahma';
+            replyBox.appendChild(labelEl);
+
+            if (w.adminReply) {
+                const replyText = document.createElement('p');
+                replyText.className = 'admin-reply-text';
+                replyText.textContent = w.adminReply;
+                replyBox.appendChild(replyText);
+            }
+
+            itemEl.appendChild(replyBox);
+        }
+
         DOM.rsvp.list.appendChild(itemEl);
     });
 
