@@ -18,11 +18,8 @@
     <meta property="og:title" content="The Wedding of Taufik & Rahma">
     <meta property="og:description" content="Membingkai panjangnya cerita kita ke dalam satu hari yang paling membahagiakan. Tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Sahabat untuk hadir di acara bahagia kami.">
     
-    <!-- URL web disesuaikan dengan link Github -->
     <meta property="og:url" content="https://undigitalid.github.io/Taufik-Rahma/"> 
-    
-    <!-- URL gambar pakai link lengkap dari Github biar muncul di WA -->
-    <meta property="og:image" content="https://undigitalid.github.io/Taufik-Rahma/2.jpg"> 
+    <meta property="og:image" content="https://undigitalid.github.io/Taufik-Rahma/011.jpg"> 
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     
@@ -46,7 +43,7 @@
     <!-- ========================================== -->
     <!-- COVER SECTION -->
     <!-- ========================================== -->
-    <div id="cover" class="parallax-bg animate-zoom" style="background-image: url('2.jpg');">
+    <div id="cover" class="parallax-bg animate-zoom" style="background-image: url('011.jpg');">
         <div class="cover-glass-overlay">
             <p class="subtitle-cover animate-slide-up">THE WEDDING OF</p>
             <h1 class="title-couple animate-zoom">Taufik & Rahma</h1>
@@ -59,7 +56,8 @@
             
             <div class="guest-info animate-slide-up">
                 <p>Kepada Yth.</p>
-                <h3 class="guest-name" id="nama-tamu">Tamu Undangan</h3>
+                <h3 class="guest-name" id="nama-tamu" data-guest-code="">Tamu Undangan</h3>
+                <p class="guest-category" id="kategori-tamu" style="display: none;"></p>
             </div>
 
             <button id="btn-open" class="btn-primary animate-slide-up">Buka Undangan</button>
@@ -73,59 +71,112 @@
     <button id="music-control" class="playing">🎵</button>
 
     <!-- ========================================== -->
-    <!-- WITH LOVE SECTION -->
+    <!-- WITH LOVE SECTION (VISUAL PRODUCTION THEME)-->
     <!-- ========================================== -->
-    <section id="with-love" class="parallax-bg bg-nature" style="background-image: url('4.jpg');">
-        <div class="glass-container animate-zoom">
-            <h2 class="section-title">Kisah Kasih</h2>
-            <p class="ayat">
-                "Dan diantara tanda-tanda kekuasaanNya ialah Dia menciptakan untukmu pasangan-pasangan dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya, dan dijadikanNya diantaramu rasa kasih dan sayang."<br><br>
-                <span style="font-size: 0.85em; font-style: normal;">(Qs. Ar. Rum : 21)</span>
-            </p>
+    <section id="with-love" class="grid-journal-section">
+        
+        <div class="grid-ornaments">
+            <div class="ornament-text">frame 01...</div>
+            <div class="ornament-leaf">🌿</div>
+
+            <svg class="ornament-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                <line x1="7" y1="2" x2="7" y2="22"></line>
+                <line x1="17" y1="2" x2="17" y2="22"></line>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <line x1="2" y1="7" x2="7" y2="7"></line>
+                <line x1="2" y1="17" x2="7" y2="17"></line>
+                <line x1="17" y1="17" x2="22" y2="17"></line>
+                <line x1="17" y1="7" x2="22" y2="7"></line>
+            </svg>
+
+            <svg class="ornament-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+            </svg>
         </div>
+
+        <div class="scrapbook-memo-wrapper animate-zoom">
+            <div class="memo-tape"></div>
+            
+            <div class="scrapbook-memo-card">
+                <div class="paper-clip-aesthetic"></div>
+                
+                <h2 class="memo-title">Kisah Kasih</h2>
+                
+                <p class="memo-ayat">
+                    "Dan diantara tanda-tanda kekuasaanNya ialah Dia menciptakan untukmu pasangan-pasangan dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya, dan dijadikanNya diantaramu rasa kasih dan sayang."
+                </p>
+                
+                <div class="memo-surah">QS. Ar-Rum : 21</div>
+            </div>
+        </div>
+
+        <a href="#bride-groom" class="journal-scroll-wrapper animate-slide-up" style="text-decoration: none;">
+            <span class="journal-scroll-text">Lanjutkan Perjalanan</span>
+            <div class="journal-scroll-line"></div>
+        </a>
+
     </section>
 
     <!-- ========================================== -->
-    <!-- BRIDE & GROOM SECTION -->
+    <!-- BRIDE & GROOM SECTION (EDITORIAL MOODBOARD)-->
     <!-- ========================================== -->
-    <section id="bride-groom" class="solid-bg">
-        <div class="content-box clean-box animate-zoom">
-            <p class="salam animate-slide-up">Assalamualaikum Wr. Wb.<br>Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami:</p>
-            
-            <div class="couple-cards">
-                <!-- GROOM (Taufik) -->
-                <div class="person animate-fade-left">
-                    <div class="aesthetic-frame">
-                        <img src="9.jpg" alt="Ahmad Taufik" loading="lazy">
-                    </div>
-                    <h3 class="name-script">Taufik</h3>
-                    <p class="full-name">Ahmad Taufik</p>
-                    <p class="parents">Putra pertama dari<br>Bapak Dadang & Ibu Rosiah</p>
-                    <a href="https://www.instagram.com/_ahmadtaufikk_/#" target="_blank" class="ig-link">@_ahmadtaufikk_</a>
-                </div>
-                
-                <div class="dan animate-zoom">&</div>
-                
-                <!-- BRIDE (Rahma) -->
-                <div class="person animate-fade-right">
-                    <div class="aesthetic-frame">
-                        <img src="3.jpg" alt="Siti Rahmawati" loading="lazy">
-                    </div>
-                    <h3 class="name-script">Rahma</h3>
-                    <p class="full-name">Siti Rahmawati</p>
-                    <p class="parents">Putri dari<br>Bapak Ujang Mumuh & Ibu Pupun Purwasih</p>
-                    <a href="https://www.instagram.com/nengrhmaaa_/#" target="_blank" class="ig-link">@nengrhmaaa_</a>
+    <section id="bride-groom" class="moodboard-section">
+        
+        <div class="intro-text animate-slide-up">
+            <p class="salam">Assalamualaikum Wr. Wb.</p>
+            <p class="opening-words">Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara pernikahan kami:</p>
+        </div>
+
+        <!-- ================= GROOM (TAUFIK) ================= -->
+        <div class="moodboard-card groom animate-slide-up">
+            <div class="mb-visual">
+                <div class="mb-backdrop"></div>
+                <div class="mb-photo">
+                    <div class="mb-tape"></div>
+                    <img src="012.jpg" alt="Ahmad Taufik" loading="lazy">
+                    <h2 class="mb-name-overlap">Taufik</h2>
                 </div>
             </div>
+            
+            <div class="mb-details">
+                <h3 class="mb-fullname">Ahmad Taufik</h3>
+                <p class="mb-desc">"Terbiasa berada di balik lensa untuk mengabadikan momen bahagia orang lain, kini tiba waktunya merangkai kisah abadinya sendiri."</p>
+                <div class="mb-parents">Putra pertama dari<br><span>Bapak Dadang & Ibu Rosiah</span></div>
+                <a href="https://www.instagram.com/_ahmadtaufikk_/#" target="_blank" rel="noopener noreferrer" class="mb-ig">@_ahmadtaufikk_</a>
+            </div>
         </div>
+
+        <div class="mb-divider animate-zoom">&</div>
+
+        <!-- ================= BRIDE (RAHMA) ================= -->
+        <div class="moodboard-card bride animate-slide-up">
+            <div class="mb-visual">
+                <div class="mb-backdrop"></div>
+                <div class="mb-photo">
+                    <div class="mb-tape"></div>
+                    <img src="015.jpg" alt="Siti Rahmawati" loading="lazy">
+                    <h2 class="mb-name-overlap">Rahma</h2>
+                </div>
+            </div>
+            
+            <div class="mb-details">
+                <h3 class="mb-fullname">Siti Rahmawati</h3>
+                <p class="mb-desc">"Sosok pelengkap cerita yang senantiasa menjadi sumber inspirasi, ketenangan, dan kehangatan di setiap langkah perjalanan."</p>
+                <div class="mb-parents">Putri dari<br><span>Bapak Ujang Mumuh & Ibu Pupun Purwasih</span></div>
+                <a href="https://www.instagram.com/nengrhmaaa_/#" target="_blank" rel="noopener noreferrer" class="mb-ig">@nengrhmaaa_</a>
+            </div>
+        </div>
+
     </section>
 
     <!-- ========================================== -->
     <!-- EVENTS SECTION -->
     <!-- ========================================== -->
-    <section id="events" class="parallax-bg bg-nature" style="background-image: url('7.jpg');">
+    <section id="events" class="parallax-bg bg-nature" style="background-image: url('014.jpg');">
         <div class="event-wrapper">
-            <h2 class="section-title animate-slide-up" style="color: #fff; margin-bottom: 30px;">Rangkaian Acara</h2>
+            <h2 class="section-title animate-slide-up" style="color: #fff; margin-bottom: 30px;">Save The Date</h2>
 
             <div class="event-cards-container">
                 <!-- AKAD -->
@@ -140,7 +191,7 @@
                     
                     <p class="event-location">Kediaman Mempelai Wanita</p>
                     <p class="event-address">Jl. Tegallega, Tegallega, Kec. Warungkondang<br>Kabupaten Cianjur, Jawa Barat 43261</p>
-                    <button onclick="window.open('https://maps.app.goo.gl/zMd8w3PKh7wafQ8B7', '_blank')" class="btn-primary animate-slide-up">📍 Lihat Lokasi</button>
+                    <button type="button" onclick="window.open('https://maps.app.goo.gl/zMd8w3PKh7wafQ8B7', '_blank', 'noopener,noreferrer')" class="btn-primary animate-slide-up">📍 Lihat Lokasi</button>
                 </div>
 
                 <!-- RESEPSI -->
@@ -155,7 +206,7 @@
                     
                     <p class="event-location">Kediaman Mempelai Wanita</p>
                     <p class="event-address">Jl. Tegallega, Tegallega, Kec. Warungkondang<br>Kabupaten Cianjur, Jawa Barat 43261</p>
-                    <button onclick="window.open('https://maps.app.goo.gl/zMd8w3PKh7wafQ8B7', '_blank')" class="btn-primary animate-slide-up">📍 Lihat Lokasi</button>
+                    <button type="button" onclick="window.open('https://maps.app.goo.gl/zMd8w3PKh7wafQ8B7', '_blank', 'noopener,noreferrer')" class="btn-primary animate-slide-up">📍 Lihat Lokasi</button>
                 </div>
             </div>
         </div>
@@ -168,16 +219,13 @@
         
         <div class="scrollytelling-wrapper visual-theme">
             
-            <!-- JUDUL UTAMA CERITA -->
             <div class="reveal-cinematic" style="text-align: center; margin-bottom: 10px; padding: 0 20px;">
                 <h2 style="font-family: var(--font-serif); font-size: 2.6rem; color: var(--bg-dark); margin-bottom: 5px;">Cerita Kita</h2>
                 <p style="font-family: var(--font-sans); font-size: 0.85rem; color: var(--accent-color); font-style: italic;">Gulir ke bawah ya, kita kilas balik sebentar...</p>
             </div>
 
-            <!-- Garis Penghubung Tumbuh -->
             <div class="connector-line reveal-line" style="--line-height: 60px;"></div>
 
-            <!-- PROLOG -->
             <div class="timeline-point reveal-cinematic">
                 <span class="point-dot-story"></span>
                 <p class="point-text">Semuanya berawal dari satu jepretan sederhana <br> dari masa abu-abu ini...</p>
@@ -188,7 +236,6 @@
             <!-- BAB 1: KAMERA (MASA SMA) -->
             <div class="timeline-content reveal-cinematic">
                 <div class="magic-camera-container" onclick="this.classList.add('snapped')">
-                    
                     <div class="tap-indicator">
                         <span class="tap-icon">👇</span>
                         <span class="tap-text">Sentuh Kameranya</span>
@@ -202,7 +249,7 @@
                     </div>
                     
                     <div class="polaroid-printout">
-                        <img src="1.jpg" alt="Masa SMA" loading="lazy">
+                        <img src="001.jpg" alt="Masa SMA" loading="lazy">
                         <div class="polaroid-text">Zaman Sekolah</div>
                         <span class="scroll-down-hint">Lanjut scroll ↓</span>
                     </div>
@@ -210,10 +257,8 @@
                 </div>
             </div>
 
-            <!-- Garis Penghubung Panjang buat kasih jarak foto kamera -->
             <div class="connector-line reveal-line" style="--line-height: 180px;"></div>
 
-            <!-- TRANSISI 1 -->
             <div class="timeline-point reveal-cinematic">
                 <span class="point-dot-story"></span>
                 <p class="point-text" style="max-width: 85%;">Memori itu kemudian dicetak, dibiarkan mengering bersama waktu...</p>
@@ -224,7 +269,6 @@
             <!-- BAB 2: RUANG CUCI CETAK -->
             <div class="timeline-content reveal-cinematic">
                 <div class="jemuran-wrapper" style="width: 100%; position: relative; z-index: 5;">
-                    
                     <div style="text-align: center; margin-bottom: 20px;">
                         <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--bg-dark);">Lembar Cerita</h2>
                         <p style="font-family: var(--font-sans); font-size: 0.85rem; color: var(--accent-hover); font-style: italic;">(Bisa digeser & diklik fotonya)</p>
@@ -234,61 +278,59 @@
                         <div class="hanging-container">
                             <div class="hanging-photo" style="--swing-delay: 0s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('1.jpg')">
-                                    <img src="1.jpg" alt="Kenangan 1" loading="lazy"><div class="photo-caption">Senyum SMA</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('001.jpg')">
+                                    <img src="001.jpg" alt="Kenangan 1" loading="lazy"><div class="photo-caption">Putih Abu-abu</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -1.2s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('2.jpg')">
-                                    <img src="2.jpg" alt="Kenangan 2" loading="lazy"><div class="photo-caption">Main Bareng</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('020.jpg')">
+                                    <img src="020.jpg" alt="Kenangan 2" loading="lazy"><div class="photo-caption">Canda Tawa</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -2.5s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('3.jpg')">
-                                    <img src="3.jpg" alt="Kenangan 3" loading="lazy"><div class="photo-caption">Di Taman</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('008.jpg')">
+                                    <img src="008.jpg" alt="Kenangan 3" loading="lazy"><div class="photo-caption">Jajan Bareng 🍢</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -0.8s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('4.jpg')">
-                                    <img src="4.jpg" alt="Kenangan 4" loading="lazy"><div class="photo-caption">Bawah Pohon</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('005.jpg')">
+                                    <img src="005.jpg" alt="Kenangan 4" loading="lazy"><div class="photo-caption">Langkah Bersama</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -1.9s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('5.jpg')">
-                                    <img src="5.jpg" alt="Kenangan 5" loading="lazy"><div class="photo-caption">Tumbuh Bersama</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('014.jpg')">
+                                    <img src="014.jpg" alt="Kenangan 5" loading="lazy"><div class="photo-caption">Mulai Serius</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -3.1s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('6.jpg')">
-                                    <img src="6.jpg" alt="Kenangan 6" loading="lazy"><div class="photo-caption">Melangkah</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('015.jpg')">
+                                    <img src="015.jpg" alt="Kenangan 6" loading="lazy"><div class="photo-caption">Penuh Harapan</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -0.5s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('7.jpg')">
-                                    <img src="7.jpg" alt="Kenangan 7" loading="lazy"><div class="photo-caption">Menuju Sah</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('012.jpg')">
+                                    <img src="012.jpg" alt="Kenangan 7" loading="lazy"><div class="photo-caption">Saling Menjaga</div>
                                 </div>
                             </div>
                             <div class="hanging-photo" style="--swing-delay: -2.2s;">
                                 <div class="wooden-clip"></div>
-                                <div class="photo-paper zoomable" onclick="openLightbox('8.jpg')">
-                                    <img src="8.jpg" alt="Kenangan 8" loading="lazy"><div class="photo-caption">Awas Meng! 🐈</div>
+                                <div class="photo-paper zoomable" onclick="openLightbox('010.jpg')">
+                                    <img src="010.jpg" alt="Kenangan 8" loading="lazy"><div class="photo-caption">Menuju Halal 💍</div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    
                 </div>
             </div>
 
             <div class="connector-line reveal-line" style="--line-height: 80px;"></div>
 
-            <!-- TRANSISI AKHIR -->
             <div class="timeline-point reveal-cinematic">
                 <span class="point-dot-story"></span>
                 <p class="point-text" style="max-width: 85%;">Dan dari semua perjalanan seru itu, akhirnya kita mantap buat ngambil langkah besar ini, tentu dengan planning yang sudah kita susun dan usaha yang selalu kita jalankan...</p>
@@ -299,7 +341,6 @@
             <!-- BAB 3: BINGKAI ABADI (JAS & GAUN) -->
             <div class="timeline-content reveal-cinematic" style="padding-bottom: 40px;">
                 <div class="frame-flip-container" onclick="this.classList.toggle('flipped')">
-                    
                     <div class="tap-indicator" style="top: -45px;">
                         <span class="tap-icon">👇</span>
                         <span class="tap-text" style="background: var(--bg-dark); color: #fff;">Sentuh Bingkainya</span>
@@ -309,7 +350,7 @@
                         <div class="frame-front">
                             <div class="wooden-frame">
                                 <div class="frame-matboard">
-                                    <img src="6.jpg" alt="Mahakarya Abadi" loading="lazy">
+                                    <img src="009.jpg" alt="Mahakarya Abadi" loading="lazy">
                                 </div>
                             </div>
                         </div>
@@ -330,25 +371,86 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- WEDDING GIFT SECTION -->
+    <!-- WEDDING GIFT SECTION (CLEAN GLASS & CAROUSEL) -->
     <!-- ========================================== -->
-    <section id="gift" class="parallax-bg bg-nature" style="background-image: url('5.jpg');">
-        <div class="content-box glass-container animate-slide-up" style="max-width: 750px;">
-            <h2 class="section-title animate-zoom" style="color: #fff; text-shadow: 1px 1px 5px rgba(0,0,0,0.5);">Tanda Kasih</h2>
-            <p class="salam animate-slide-up" style="margin-bottom: 25px; color: #fff; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">Kehadiran dan doa restu Anda adalah hadiah terindah. Namun jika Anda bermaksud memberikan tanda kasih, Anda dapat menekan tombol di bawah ini:</p>
+    <section id="gift" class="parallax-bg bg-nature" style="background-image: url('013.jpg'); padding: 80px 20px;">
+        
+        <div class="clean-glass-wrapper animate-slide-up">
             
-            <button id="btn-toggle-gift" class="btn-primary animate-zoom" onclick="toggleGiftSection()">🎁 Berikan Tanda Kasih</button>
+            <h2 class="clean-gift-title">Tanda Kasih</h2>
+            <div class="clean-divider"></div>
             
-            <div id="gift-wrapper" class="gift-hidden">
-                <div class="gift-container">
-                    <div class="gift-card premium-card"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg" alt="BCA" class="bank-logo"><p class="rek-number">7285601291</p><p class="rek-name">a.n Ahmad Taufik</p><button class="btn-copy" onclick="copyText('7285601291', this)">Salin BCA</button></div>
-                    <div class="gift-card premium-card"><img src="https://upload.wikimedia.org/wikipedia/commons/2/2e/BRI_2020.svg" alt="BRI" class="bank-logo"><p class="rek-number">010501021730535</p><p class="rek-name">a.n Ahmad Taufik</p><button class="btn-copy" onclick="copyText('010501021730535', this)">Salin BRI</button></div>
-                    <div class="gift-card premium-card"><img src="https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg" alt="Mandiri" class="bank-logo"><p class="rek-number">1820018239178</p><p class="rek-name">a.n Ahmad Taufik</p><button class="btn-copy" onclick="copyText('1820018239178', this)">Salin Mandiri</button></div>
-                    <div class="gift-card premium-card"><img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_dana_blue.svg" alt="DANA" class="bank-logo"><p class="rek-number">083195333168</p><p class="rek-name">a.n Ahmad Taufik</p><button class="btn-copy" onclick="copyText('083195333168', this)">Salin DANA</button></div>
-                    <div class="gift-card address-card"><h3 class="bank-name" style="font-size: 1.1rem;">Kirim Kado (Mempelai Wanita)</h3><p class="rek-name" style="font-size: 0.95rem; line-height: 1.5; margin: 15px 0;"><strong>Penerima: Siti Rahmawati / Keluarga</strong><br>Jl. Tegallega, Tegallega, Kec. Warungkondang<br>Kabupaten Cianjur, Jawa Barat 43261</p><button class="btn-copy" onclick="copyText('Siti Rahmawati\nJl. Tegallega, Tegallega, Kec. Warungkondang, Kabupaten Cianjur, Jawa Barat 43261', this)">Salin Alamat</button></div>
-                    <div class="gift-card address-card"><h3 class="bank-name" style="font-size: 1.1rem;">Kirim Kado (Mempelai Pria)</h3><p class="rek-name" style="font-size: 0.95rem; line-height: 1.5; margin: 15px 0;"><strong>Penerima: Ahmad Taufik</strong><br>Kp. Tanjakan RT.004/RW.011<br>Desa Sukajaya, Kec. Cugenang<br>Kabupaten Cianjur</p><button class="btn-copy" onclick="copyText('Ahmad Taufik\nKp. Tanjakan RT.004/RW.011, Desa Sukajaya, Kec. Cugenang, Kabupaten Cianjur', this)">Salin Alamat</button></div>
+            <p class="clean-gift-desc">Kehadiran dan doa restu Anda adalah hadiah terindah bagi kami. Namun jika Anda bermaksud memberikan tanda kasih, Anda dapat menekan tombol di bawah ini:</p>
+            
+            <button type="button" id="btn-clean" class="btn-clean-outline" onclick="toggleCleanGift()">
+                Buka Tanda Kasih
+            </button>
+
+            <div id="clean-gift-content" class="clean-gift-hidden">
+                <div class="gift-carousel-track">
+                    
+                    <div class="gift-card-slide">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/5c/Bank_Central_Asia.svg" alt="BCA" class="bank-logo-fix">
+                        <p class="rek-number">7285601291</p>
+                        <p class="rek-name">a.n Ahmad Taufik</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="BCA - Ahmad Taufik" onclick="copyText('7285601291', this)">
+                            <span class="copy-icon">📋</span> Salin Rekening
+                        </button>
+                    </div>
+                    
+                    <div class="gift-card-slide">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/2/2e/BRI_2020.svg" alt="BRI" class="bank-logo-fix">
+                        <p class="rek-number">010501021730535</p>
+                        <p class="rek-name">a.n Ahmad Taufik</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="BRI - Ahmad Taufik" onclick="copyText('010501021730535', this)">
+                            <span class="copy-icon">📋</span> Salin Rekening
+                        </button>
+                    </div>
+                    
+                    <div class="gift-card-slide">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/a/ad/Bank_Mandiri_logo_2016.svg" alt="Mandiri" class="bank-logo-fix">
+                        <p class="rek-number">1820018239178</p>
+                        <p class="rek-name">a.n Ahmad Taufik</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="Mandiri - Ahmad Taufik" onclick="copyText('1820018239178', this)">
+                            <span class="copy-icon">📋</span> Salin Rekening
+                        </button>
+                    </div>
+                    
+                    <div class="gift-card-slide">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_dana_blue.svg" alt="DANA" class="bank-logo-fix">
+                        <p class="rek-number">083195333168</p>
+                        <p class="rek-name">a.n Ahmad Taufik</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="DANA - Ahmad Taufik" onclick="copyText('083195333168', this)">
+                            <span class="copy-icon">📋</span> Salin DANA
+                        </button>
+                    </div>
+                    
+                    <div class="gift-card-slide">
+                        <h3 class="bank-name" style="font-size: 1.1rem; margin-bottom: 15px;">Kado (Wanita)</h3>
+                        <p class="rek-name" style="font-size: 0.9rem; line-height: 1.5; margin-bottom: 10px;"><strong>Siti Rahmawati</strong><br>Jl. Tegallega, Padakati Peuntas RT.02/RW.05 Desa Tegallega, Kec. Warungkondang, Kab. Cianjur 43261</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="Alamat Kado - Siti Rahmawati" onclick="copyText('Siti Rahmawati\nJl. Tegallega, Tegallega, Kec. Warungkondang, Kabupaten Cianjur, Jawa Barat 43261', this)" style="margin-top: auto;">
+                            <span class="copy-icon">📍</span> Salin Alamat
+                        </button>
+                    </div>
+                    
+                    <div class="gift-card-slide">
+                        <h3 class="bank-name" style="font-size: 1.1rem; margin-bottom: 15px;">Kado (Pria)</h3>
+                        <p class="rek-name" style="font-size: 0.9rem; line-height: 1.5; margin-bottom: 10px;"><strong>Ahmad Taufik</strong><br>Kp. Tanjakan RT.004/RW.011, Ds. Sukajaya, Kec. Cugenang, Kab. Cianjur 43252</p>
+                        <button type="button" class="btn-copy-aesthetic" data-copy-label="Alamat Kado - Ahmad Taufik" onclick="copyText('Ahmad Taufik\nKp. Tanjakan RT.004/RW.011, Desa Sukajaya, Kec. Cugenang, Kabupaten Cianjur', this)" style="margin-top: auto;">
+                            <span class="copy-icon">📍</span> Salin Alamat
+                        </button>
+                    </div>
+                
                 </div>
+                
+                <p class="swipe-hint-text">← Geser untuk melihat lainnya →</p>
             </div>
+            
+            <a href="#rsvp" class="scroll-down-rsvp">
+                <span>Isi RSVP & Ucapan</span>
+                <div class="arrow-bounce">↓</div>
+            </a>
+            
         </div>
     </section>
 
@@ -376,7 +478,7 @@
             <div id="wishes-container" class="wishes-wrapper animate-slide-up" style="display: none;">
                 <h3 class="wishes-title">Buku Tamu</h3>
                 <div id="wishes-list"></div>
-                <button id="btn-load-more" class="animate-zoom" style="display: none;">Lihat Lebih Banyak</button>
+                <button type="button" id="btn-load-more" class="animate-zoom" style="display: none;">Lihat Lebih Banyak</button>
             </div>
         </div>
     </section>
@@ -390,6 +492,7 @@
     </footer>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
     <script src="script.js"></script>
 </body>
