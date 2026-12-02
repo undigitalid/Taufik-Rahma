@@ -81,10 +81,17 @@ const DOM = {
 // 2. INITIALIZATION & GUEST CODE RESOLUTION
 // ============================================================================
 function initApp() {
-    DOM.body.style.overflow = 'hidden';
+    document.documentElement.style.overflowY = 'hidden';
+    DOM.body.style.overflowY = 'hidden';
     initCustomSelect();
     animateCoverOnLoad();
     initDatabaseAndGuest();
+}
+
+function unlockPageScroll() {
+    document.documentElement.style.overflowY = '';
+    DOM.body.style.overflowY = '';
+    DOM.body.style.overflow = '';
 }
 
 function getGuestCodeFromURL() {
@@ -164,18 +171,15 @@ DOM.btnOpen.addEventListener('click', () => {
     setTimeout(() => {
         DOM.cover.classList.remove('is-visible', 'animate-zoom');
         DOM.cover.classList.add('opened-dramatic');
-    }, 500);
-
-    setTimeout(() => {
-        DOM.body.style.overflow = 'auto';
+        unlockPageScroll();
         initScrollAnimations();
         initCountUpNumbers();
-    }, 1100);
+    }, 450);
 
     setTimeout(() => {
         DOM.musicControl.style.display = 'block';
         playAudio();
-    }, 400);
+    }, 350);
 });
 
 // ============================================================================
@@ -208,13 +212,14 @@ window.openLightbox = function(src) {
     if (src && src.match(/\.(jpeg|jpg|gif|png|webp)$/i)) {
         DOM.lightbox.img.src = src;
         DOM.lightbox.overlay.classList.add('active');
-        DOM.body.style.overflow = 'hidden';
+        document.documentElement.style.overflowY = 'hidden';
+        DOM.body.style.overflowY = 'hidden';
     }
 };
 
 window.closeLightbox = function() {
     DOM.lightbox.overlay.classList.remove('active');
-    DOM.body.style.overflow = 'auto';
+    unlockPageScroll();
 };
 
 // ============================================================================
@@ -238,7 +243,7 @@ function initCustomSelect() {
 
             DOM.customSelect.selected.classList.remove("select-arrow-active");
             DOM.customSelect.items.classList.add("select-hide");
-            DOM.customSelect.selected.style.borderColor = 'var(--accent-color)';
+            DOM.customSelect.selected.style.borderColor = 'var(--bg-dark)';
         });
     });
 
@@ -251,34 +256,31 @@ function initCustomSelect() {
 }
 
 // ============================================================================
-// 5. ANIMATION SYSTEMS (SCROLL & COUNT)
+// 5. ANIMATION SYSTEMS (OPTIMIZED SMOOTH SCROLL & COUNT)
 // ============================================================================
 function initScrollAnimations() {
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries, obs) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('is-visible');
-            } else {
-                entry.target.classList.remove('is-visible');
+                obs.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.15, rootMargin: "0px 0px -50px 0px" });
+    }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
 
     const targets = document.querySelectorAll('.animate-slide-up, .animate-fade-in, .animate-fade-left, .animate-fade-right, .animate-zoom');
-
     targets.forEach(t => {
         if (!DOM.cover.contains(t) && t !== DOM.cover) observer.observe(t);
     });
 
-    const cinematicObserver = new IntersectionObserver((entries) => {
+    const cinematicObserver = new IntersectionObserver((entries, obs) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('is-visible');
-            } else {
-                entry.target.classList.remove('is-visible');
+                obs.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.12 });
 
     const cinematicTargets = document.querySelectorAll('.reveal-cinematic, .reveal-line');
     cinematicTargets.forEach(t => cinematicObserver.observe(t));
@@ -414,7 +416,7 @@ function validateForm() {
 
     if (!kehadiran) {
         ToastManager.show("Silakan pilih Konfirmasi Kehadiran!", "error");
-        DOM.customSelect.selected.style.borderColor = '#c62828';
+        DOM.customSelect.selected.style.borderColor = '#7e2a36';
         return false;
     }
 
@@ -643,7 +645,7 @@ function handleResetForm() {
     DOM.rsvp.form.reset();
     DOM.rsvp.attendance.value = "";
     DOM.customSelect.text.textContent = "Konfirmasi Kehadiran";
-    DOM.customSelect.selected.style.borderColor = 'var(--accent-color)';
+    DOM.customSelect.selected.style.borderColor = 'var(--bg-dark)';
     if (STATE.guestName && STATE.guestName !== "Tamu Undangan" && DOM.rsvp.name) {
         DOM.rsvp.name.value = STATE.guestName;
     }
