@@ -81,8 +81,7 @@ const DOM = {
 // 2. INITIALIZATION & GUEST CODE RESOLUTION
 // ============================================================================
 function initApp() {
-    document.documentElement.style.overflowY = 'hidden';
-    DOM.body.style.overflowY = 'hidden';
+    unlockPageScroll();
     initCustomSelect();
     animateCoverOnLoad();
     initDatabaseAndGuest();
@@ -174,12 +173,12 @@ DOM.btnOpen.addEventListener('click', () => {
         unlockPageScroll();
         initScrollAnimations();
         initCountUpNumbers();
-    }, 450);
+    }, 400);
 
     setTimeout(() => {
         DOM.musicControl.style.display = 'block';
         playAudio();
-    }, 350);
+    }, 300);
 });
 
 // ============================================================================
@@ -260,15 +259,19 @@ function initCustomSelect() {
 // ============================================================================
 function initScrollAnimations() {
     const observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
+        entries.forEach((entry, idx) => {
             if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
+                setTimeout(() => {
+                    entry.target.classList.add('is-visible');
+                }, idx * 70);
                 obs.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+    }, { threshold: 0.1, rootMargin: "0px 0px -20px 0px" });
 
-    const targets = document.querySelectorAll('.animate-slide-up, .animate-fade-in, .animate-fade-left, .animate-fade-right, .animate-zoom');
+    const targets = document.querySelectorAll(
+        '.animate-slide-up, .animate-fade-in, .animate-fade-left, .animate-fade-right, .animate-zoom, .profile-anim'
+    );
     targets.forEach(t => {
         if (!DOM.cover.contains(t) && t !== DOM.cover) observer.observe(t);
     });
