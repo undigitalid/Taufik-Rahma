@@ -1,5 +1,6 @@
 const ADMIN_CONFIG = {
     inviteBaseUrl: "https://taufikrahma.my.id/",
+    shortCodeMaxLength: 4,
     collections: {
         guests: "guests",
         rsvp: "rsvp_tamu",
@@ -40,10 +41,19 @@ const els = {
     guestFormStatus: document.getElementById('guest-form-status'),
     guestsBody: document.getElementById('guests-table-body'),
     copyLogsBody: document.getElementById('copy-logs-body'),
+    adminWishesList: document.getElementById('admin-wishes-list'),
     statTotalGuests: document.getElementById('stat-total-guests'),
     statHadir: document.getElementById('stat-hadir'),
     statAbsen: document.getElementById('stat-absen'),
-    statCopyCount: document.getElementById('stat-copy-count')
+    statCopyCount: document.getElementById('stat-copy-count'),
+    modal: {
+        backdrop: document.getElementById('confirm-modal'),
+        title: document.getElementById('confirm-modal-title'),
+        desc: document.getElementById('confirm-modal-desc'),
+        btnCancel: document.getElementById('btn-modal-cancel'),
+        btnConfirm: document.getElementById('btn-modal-confirm')
+    },
+    toast: document.getElementById('admin-toast')
 };
 
 let unsubGuests = null;
@@ -51,20 +61,76 @@ let unsubRsvp = null;
 let unsubLogs = null;
 let latestGuests = [];
 let latestRsvp = [];
+let toastTimer = null;
+let pendingConfirmAction = null;
 
-function generateShortCode(length = 5) {
+function showToast(message, isError = false) {
+    if (!els.toast) return;
+    els.toast.textContent = message;
+    els.toast.classList.toggle('error', isError);
+    els.toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        els.toast.classList.remove('show');
+    }, 2800);
+}
+
+function openConfirmModal({ title = "Konfirmasi Penghapusan", leadText = "", targetLabel = "", detailText = "", onConfirm }) {
+    pendingConfirmAction = onConfirm;
+    els.modal.title.textContent = title;
+    els.modal.desc.textContent = "";
+
+    if (leadText) {
+        els.modal.desc.appendChild(document.createTextNode(`${leadText} `));
+    }
+    if (targetLabel) {
+        const strong = document.createElement('span');
+        strong.className = 'modal-highlight';
+        strong.textContent = targetLabel;
+        els.modal.desc.appendChild(strong);
+    }
+    if (detailText) {
+        els.modal.desc.appendChild(document.createTextNode(` ${detailText}`));
+    }
+
+    els.modal.backdrop.classList.add('is-open');
+}
+
+function closeConfirmModal() {
+    pendingConfirmAction = null;
+    els.modal.backdrop.classList.remove('is-open');
+}
+
+els.modal.btnCancel.addEventListener('click', closeConfirmModal);
+els.modal.backdrop.addEventListener('click', (e) => {
+    if (e.target === els.modal.backdrop) closeConfirmModal();
+});
+els.modal.btnConfirm.addEventListener('click', async () => {
+    const action = pendingConfirmAction;
+    closeConfirmModal();
+    if (typeof action === 'function') {
+        await action();
+    }
+});
+
+// Kode otomatis & acak maksimal 4 karakter
+function generateShortCode(length = ADMIN_CONFIG.shortCodeMaxLength) {
+    const safeLen = Math.min(Math.max(length, 1), ADMIN_CONFIG.shortCodeMaxLength);
     const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-    const array = new Uint32Array(length);
+    const array = new Uint32Array(safeLen);
     crypto.getRandomValues(array);
     let out = "";
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i < safeLen; i++) {
         out += chars[array[i] % chars.length];
     }
     return out;
 }
 
 function sanitizeCode(raw) {
-    return (raw || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 20);
+    return (raw || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, ADMIN_CONFIG.shortCodeMaxLength);
 }
 
 function buildInviteLink(code) {
@@ -96,7 +162,6 @@ function recalculateStats() {
     let hadir = 0;
     let absen = 0;
 
-    // Gabungkan status dari koleksi guests & rsvp_tamu (utamakan rsvp_tamu jika ada)
     const rsvpByCode = new Map();
     latestRsvp.forEach(item => {
         if (item.guestCode) {
@@ -186,6 +251,7 @@ function renderGuestsTable() {
             const link = buildInviteLink(guest.code);
             navigator.clipboard.writeText(link).then(() => {
                 btnCopy.textContent = "Tersalin";
+                showToast(`Link undangan ${guest.name} disalin.`);
                 setTimeout(() => { btnCopy.textContent = "Salin Link"; }, 1800);
             });
         });
@@ -194,9 +260,22 @@ function renderGuestsTable() {
         btnDelete.type = "button";
         btnDelete.className = "btn-danger btn-sm";
         btnDelete.textContent = "Hapus";
-        btnDelete.addEventListener('click', async () => {
-            if (!confirm(`Hapus tamu "${guest.name}" (${guest.code})?`)) return;
-            await db.collection(ADMIN_CONFIG.collections.guests).doc(guest.code).delete();
+        btnDelete.addEventListener('click', () => {
+            openConfirmModal({
+                title: "Hapus Data Tamu",
+                leadText: "Tamu",
+                targetLabel: `"${guest.name}" (${guest.code})`,
+                detailText: "akan dihapus dari daftar undangan. Lanjutkan?",
+                onConfirm: async () => {
+                    try {
+                        await db.collection(ADMIN_CONFIG.collections.guests).doc(guest.code).delete();
+                        showToast(`Tamu "${guest.name}" berhasil dihapus.`);
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Gagal menghapus data tamu.", true);
+                    }
+                }
+            });
         });
 
         rowDiv.appendChild(btnCopy);
@@ -209,6 +288,160 @@ function renderGuestsTable() {
         tr.appendChild(tdStatus);
         tr.appendChild(tdActions);
         els.guestsBody.appendChild(tr);
+    });
+}
+
+function renderAdminWishes() {
+    if (!els.adminWishesList) return;
+    els.adminWishesList.innerHTML = "";
+
+    if (!latestRsvp.length) {
+        const emptyEl = document.createElement('p');
+        emptyEl.style.color = "#6c7570";
+        emptyEl.style.fontSize = "0.85rem";
+        emptyEl.textContent = "Belum ada ucapan tamu masuk.";
+        els.adminWishesList.appendChild(emptyEl);
+        return;
+    }
+
+    const reactions = ["", "🤍", "🙏", "✨", "🥰", "🎉"];
+
+    latestRsvp.forEach(wish => {
+        const isHidden = wish.hiddenOnSite === true;
+        const card = document.createElement('div');
+        card.className = `wish-mod-card${isHidden ? " is-hidden-wish" : ""}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = "wish-mod-top";
+
+        const titleWrap = document.createElement('div');
+        const strongName = document.createElement('strong');
+        strongName.textContent = wish.nama || "Tamu Undangan";
+
+        const statusSpan = document.createElement('span');
+        statusSpan.className = `badge ${wish.kehadiran === "Hadir" ? "badge-hadir" : "badge-absen"}`;
+        statusSpan.style.marginLeft = "8px";
+        statusSpan.textContent = wish.kehadiran || "-";
+
+        const visSpan = document.createElement('span');
+        visSpan.className = "badge badge-menunggu";
+        visSpan.style.marginLeft = "6px";
+        visSpan.textContent = isHidden ? "Disembunyikan" : "Tampil di Web";
+
+        titleWrap.appendChild(strongName);
+        titleWrap.appendChild(statusSpan);
+        titleWrap.appendChild(visSpan);
+
+        const btnGroup = document.createElement('div');
+        btnGroup.className = "actions-row";
+
+        const btnEye = document.createElement('button');
+        btnEye.type = "button";
+        btnEye.className = "btn-secondary btn-sm";
+        btnEye.title = isHidden ? "Tampilkan di website" : "Sembunyikan dari website";
+        btnEye.setAttribute("aria-label", isHidden ? "Tampilkan ucapan di website" : "Sembunyikan ucapan dari website");
+        btnEye.textContent = isHidden ? "🙈 Tersembunyi" : "👁️ Tampil";
+        btnEye.addEventListener('click', async () => {
+            btnEye.disabled = true;
+            try {
+                await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wish.id).update({
+                    hiddenOnSite: !isHidden
+                });
+                showToast(!isHidden ? "Ucapan disembunyikan dari website." : "Ucapan ditampilkan kembali di website.");
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengubah visibilitas ucapan.", true);
+            } finally {
+                btnEye.disabled = false;
+            }
+        });
+
+        const btnDelWish = document.createElement('button');
+        btnDelWish.type = "button";
+        btnDelWish.className = "btn-danger btn-sm";
+        btnDelWish.textContent = "Hapus";
+        btnDelWish.addEventListener('click', () => {
+            openConfirmModal({
+                title: "Hapus Ucapan Permanen",
+                leadText: "Ucapan dari",
+                targetLabel: `"${wish.nama || "Tamu Undangan"}"`,
+                detailText: "akan dihapus permanen dari Firestore. Lanjutkan?",
+                onConfirm: async () => {
+                    try {
+                        await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wish.id).delete();
+                        showToast("Ucapan berhasil dihapus dari Firestore.");
+                    } catch (err) {
+                        console.error(err);
+                        showToast("Gagal menghapus ucapan.", true);
+                    }
+                }
+            });
+        });
+
+        btnGroup.appendChild(btnEye);
+        btnGroup.appendChild(btnDelWish);
+
+        topRow.appendChild(titleWrap);
+        topRow.appendChild(btnGroup);
+
+        const wishText = document.createElement('p');
+        wishText.className = "wish-mod-text";
+        wishText.textContent = `"${wish.ucapan || ""}"`;
+
+        const replyRow = document.createElement('div');
+        replyRow.className = "wish-reply-row";
+
+        const selectEmoji = document.createElement('select');
+        selectEmoji.style.width = "auto";
+        selectEmoji.style.minWidth = "130px";
+        reactions.forEach(emoji => {
+            const opt = document.createElement('option');
+            opt.value = emoji;
+            opt.textContent = emoji ? `Reaksi ${emoji}` : "Tanpa Emotikon";
+            if ((wish.adminReaction || "") === emoji) opt.selected = true;
+            selectEmoji.appendChild(opt);
+        });
+
+        const inputReply = document.createElement('input');
+        inputReply.type = "text";
+        inputReply.placeholder = "Tulis balasan singkat admin...";
+        inputReply.value = wish.adminReply || "";
+        inputReply.style.flex = "1";
+        inputReply.style.minWidth = "200px";
+
+        const btnSaveReply = document.createElement('button');
+        btnSaveReply.type = "button";
+        btnSaveReply.className = "btn-primary btn-sm";
+        btnSaveReply.textContent = "Simpan Respon";
+        btnSaveReply.addEventListener('click', async () => {
+            btnSaveReply.disabled = true;
+            btnSaveReply.textContent = "Menyimpan...";
+            try {
+                await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wish.id).update({
+                    adminReaction: selectEmoji.value,
+                    adminReply: inputReply.value.trim().slice(0, 220)
+                });
+                btnSaveReply.textContent = "Tersimpan";
+                showToast("Respon admin tersimpan.");
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal menyimpan respon.", true);
+            } finally {
+                setTimeout(() => {
+                    btnSaveReply.disabled = false;
+                    btnSaveReply.textContent = "Simpan Respon";
+                }, 1200);
+            }
+        });
+
+        replyRow.appendChild(selectEmoji);
+        replyRow.appendChild(inputReply);
+        replyRow.appendChild(btnSaveReply);
+
+        card.appendChild(topRow);
+        card.appendChild(wishText);
+        card.appendChild(replyRow);
+        els.adminWishesList.appendChild(card);
     });
 }
 
@@ -272,8 +505,11 @@ function startListeners() {
         .orderBy("waktu_submit", "desc")
         .onSnapshot(snap => {
             latestRsvp = [];
-            snap.forEach(doc => latestRsvp.push(doc.data()));
+            snap.forEach(doc => {
+                latestRsvp.push({ id: doc.id, ...doc.data() });
+            });
             renderGuestsTable();
+            renderAdminWishes();
             recalculateStats();
         }, err => console.error("Error rsvp listener:", err));
 
@@ -296,15 +532,22 @@ function stopListeners() {
     unsubLogs = null;
 }
 
+els.newCode.addEventListener('input', () => {
+    const cleaned = sanitizeCode(els.newCode.value);
+    if (els.newCode.value !== cleaned) {
+        els.newCode.value = cleaned;
+    }
+});
+
 els.btnRandomCode.addEventListener('click', () => {
-    els.newCode.value = generateShortCode(5);
+    els.newCode.value = generateShortCode(ADMIN_CONFIG.shortCodeMaxLength);
 });
 
 els.addGuestForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = els.newName.value.trim();
     const category = els.newCategory.value.trim();
-    const code = sanitizeCode(els.newCode.value) || generateShortCode(5);
+    const code = sanitizeCode(els.newCode.value) || generateShortCode(ADMIN_CONFIG.shortCodeMaxLength);
 
     if (!name) {
         setFormStatus("Nama tamu wajib diisi.", true);
@@ -323,9 +566,10 @@ els.addGuestForm.addEventListener('submit', async (e) => {
         const link = buildInviteLink(code);
         try {
             await navigator.clipboard.writeText(link);
-            setFormStatus(`Tamu "${name}" disimpan. Link tersalin: ${link}`);
+            setFormStatus(`Tamu "${name}" disimpan (kode ${code}). Link tersalin: ${link}`);
+            showToast(`Link tamu "${name}" disalin ke clipboard.`);
         } catch {
-            setFormStatus(`Tamu "${name}" disimpan. Link: ${link}`);
+            setFormStatus(`Tamu "${name}" disimpan (kode ${code}). Link: ${link}`);
         }
 
         els.newName.value = "";
