@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Undangan — Taufik & Rahma</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="TR.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f6f4;
+            --surface: #ffffff;
+            --primary: #3a473d;
+            --accent: #6a7b6d;
+            --text: #2c332e;
+            --muted: #6c7570;
+            --border: #dce2dc;
+            --ok-bg: #eaf5eb;
+            --ok-text: #2e7d32;
+            --no-bg: #fdeaea;
+            --no-text: #c62828;
+            --wait-bg: #f3f4f2;
+            --wait-text: #555e58;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 24px 16px 60px;
+            line-height: 1.5;
+        }
+        .container { max-width: 1040px; margin: 0 auto; }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        h1, h2 { font-family: 'Cormorant Garamond', serif; color: var(--primary); }
+        h1 { font-size: 2rem; }
+        h2 { font-size: 1.45rem; margin-bottom: 14px; }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 20px rgba(58, 71, 61, 0.05);
+        }
+        .login-card { max-width: 420px; margin: 48px auto; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            background: #fff;
+            color: var(--text);
+        }
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        button:hover { opacity: 0.92; }
+        button:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-accent { background: var(--accent); color: #fff; }
+        .btn-secondary { background: #e8ece8; color: var(--primary); }
+        .btn-danger { background: var(--no-bg); color: var(--no-text); }
+        .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+        th { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); background: #fafbfa; }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+        .badge-hadir { background: var(--ok-bg); color: var(--ok-text); }
+        .badge-absen { background: var(--no-bg); color: var(--no-text); }
+        .badge-menunggu { background: var(--wait-bg); color: var(--wait-text); }
+        .msg-status { margin-top: 10px; font-size: 0.82rem; min-height: 20px; color: var(--ok-text); }
+        .msg-error { color: var(--no-text); }
+        .actions-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .code-pill { font-family: monospace; background: #f0f2f0; padding: 2px 7px; border-radius: 5px; font-size: 0.78rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Panel Admin Undangan</h1>
+                <p style="font-size: 0.82rem; color: var(--muted);">Taufik &amp; Rahma — Kelola Tamu, RSVP &amp; Log Salin Rekening</p>
+            </div>
+            <div id="admin-session-bar" style="display: none; gap: 8px; align-items: center;">
+                <span id="admin-email-label" style="font-size: 0.8rem; color: var(--muted);"></span>
+                <button type="button" id="btn-logout" class="btn-secondary btn-sm">Keluar</button>
+            </div>
+        </header>
+
+        <!-- LOGIN PANEL -->
+        <section id="login-section" class="card login-card">
+            <h2>Masuk Admin</h2>
+            <form id="login-form">
+                <div style="margin-bottom: 12px;">
+                    <label for="admin-email">Email Admin</label>
+                    <input type="email" id="admin-email" required autocomplete="username">
+                </div>
+                <div style="margin-bottom: 14px;">
+                    <label for="admin-password">Kata Sandi</label>
+                    <input type="password" id="admin-password" required autocomplete="current-password">
+                </div>
+                <button type="submit" id="btn-login" class="btn-primary" style="width: 100%;">Masuk</button>
+                <div id="login-error" class="msg-status msg-error"></div>
+            </form>
+        </section>
+
+        <!-- DASHBOARD PANEL -->
+        <main id="dashboard-section" style="display: none;">
+            <section class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Total Tamu Terdaftar</div>
+                    <div class="stat-value" id="stat-total-guests">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Konfirmasi Hadir</div>
+                    <div class="stat-value" id="stat-hadir">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Berhalangan</div>
+                    <div class="stat-value" id="stat-absen">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Klik Salin Rekening</div>
+                    <div class="stat-value" id="stat-copy-count">0</div>
+                </div>
+            </section>
+
+            <!-- TAMBAH TAMU -->
+            <section class="card">
+                <h2>Tambah Tamu &amp; Buat Tautan Kode Pendek</h2>
+                <form id="add-guest-form">
+                    <div class="form-grid">
+                        <div>
+                            <label for="new-guest-name">Nama Tamu / Keluarga</label>
+                            <input type="text" id="new-guest-name" placeholder="Contoh: Keluarga Budi Santoso" required>
+                        </div>
+                        <div>
+                            <label for="new-guest-category">Kategori / Kuota (Opsional)</label>
+                            <input type="text" id="new-guest-category" placeholder="Contoh: VIP / 2 Orang">
+                        </div>
+                        <div>
+                            <label for="new-guest-code">Kode Pendek (Kosongkan untuk Otomatis)</label>
+                            <input type="text" id="new-guest-code" placeholder="Contoh: x7k2p" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="actions-row">
+                        <button type="submit" id="btn-add-guest" class="btn-primary">Simpan &amp; Buat Link</button>
+                        <button type="button" id="btn-random-code" class="btn-secondary">Acak Kode</button>
+                    </div>
+                    <div id="guest-form-status" class="msg-status"></div>
+                </form>
+            </section>
+
+            <!-- DAFTAR TAMU & RSVP -->
+            <section class="card">
+                <h2>Daftar Tamu &amp; Status RSVP</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Tamu</th>
+                                <th>Kategori</th>
+                                <th>Kode</th>
+                                <th>Status RSVP</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guests-table-body">
+                            <tr><td colspan="5" style="text-align: center; color: var(--muted);">Memuat data tamu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- LOG SALIN REKENING -->
+            <section class="card">
+                <h2>Log Klik Salin Rekening / Alamat (Khusus Admin)</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Tamu</th>
+                                <th>Kode</th>
+                                <th>Item Disalin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="copy-logs-body">
+                            <tr><td colspan="4" style="text-align: center; color: var(--muted);">Memuat log...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
