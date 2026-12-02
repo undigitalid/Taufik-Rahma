@@ -9,9 +9,14 @@
 // ============================================================================
 const CONFIG = {
     // Format ISO: YYYY-MM-DDTHH:mm:ss+07:00 (WIB)
-    weddingDate: "2026-12-13T09:00:00+07:00", 
+    weddingDate: "2026-12-13T09:00:00+07:00",
     wishes: { perPage: 5, loadMoreCount: 5 },
     toast: { duration: 3500 },
+    collections: {
+        guests: "guests",
+        rsvp: "rsvp_tamu",
+        copyLogs: "gift_copy_logs"
+    },
     // Data Firebase Project "taufik---rahma"
     firebase: {
         apiKey: "AIzaSyDe3cTG3Dtu3-068pP_4bztkMiCkxD5xgw",
@@ -27,7 +32,15 @@ const STATE = {
     isPlaying: false,
     allWishes: [],
     displayedWishesCount: CONFIG.wishes.perPage,
-    isFirebaseActive: true
+    isFirebaseActive: false,
+    db: null,
+    guestCode: "",
+    guestName: "Tamu Undangan",
+    guestCategory: "",
+    lastSubmitTime: 0,
+    submitCooldown: 5000,
+    lastCopyTime: 0,
+    copyCooldown: 1500
 };
 
 const DOM = {
@@ -36,6 +49,8 @@ const DOM = {
     btnOpen: document.getElementById('btn-open'),
     bgMusic: document.getElementById('bg-music'),
     musicControl: document.getElementById('music-control'),
+    guestNameEl: document.getElementById('nama-tamu'),
+    guestCategoryEl: document.getElementById('kategori-tamu'),
     lightbox: {
         overlay: document.getElementById('lightbox'),
         img: document.getElementById('lightbox-img')
@@ -43,7 +58,7 @@ const DOM = {
     rsvp: {
         form: document.getElementById('rsvpForm'),
         name: document.getElementById('guestName'),
-        attendance: document.getElementById('attendance'), 
+        attendance: document.getElementById('attendance'),
         wish: document.getElementById('guestWish'),
         submitBtn: document.querySelector('.submit-btn'),
         container: document.getElementById('wishes-container'),
@@ -63,25 +78,80 @@ const DOM = {
 };
 
 // ============================================================================
-// 2. INITIALIZATION & MAGICAL REVEAL LOGIC
+// 2. INITIALIZATION & GUEST CODE RESOLUTION
 // ============================================================================
 function initApp() {
-    DOM.body.style.overflow = 'hidden'; 
-    checkFirebaseStatus();
+    DOM.body.style.overflow = 'hidden';
     initCustomSelect();
-    setGuestNameFromURL(); 
     animateCoverOnLoad();
+    initDatabaseAndGuest();
 }
 
-function setGuestNameFromURL() {
+function getGuestCodeFromURL() {
     const urlParams = new URLSearchParams(window.location.search);
-    const namaTamu = urlParams.get('to');
-    
-    if (namaTamu) {
-        const elemenNamaTamu = document.getElementById('nama-tamu');
-        if (elemenNamaTamu) {
-            elemenNamaTamu.innerText = namaTamu.replace(/[-_]/g, ' ');
+    const rawCode = (urlParams.get('g') || '').trim();
+    // Batasi kode pendek hanya huruf/angka/strip/underscore (maks 24 karakter)
+    const cleanCode = rawCode.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    return cleanCode;
+}
+
+function applyGuestProfile({ code = "", name = "Tamu Undangan", category = "" }) {
+    STATE.guestCode = code;
+    STATE.guestName = name || "Tamu Undangan";
+    STATE.guestCategory = category || "";
+
+    if (DOM.guestNameEl) {
+        DOM.guestNameEl.textContent = STATE.guestName;
+        DOM.guestNameEl.setAttribute('data-guest-code', STATE.guestCode);
+    }
+
+    if (DOM.guestCategoryEl) {
+        if (STATE.guestCategory) {
+            DOM.guestCategoryEl.textContent = STATE.guestCategory;
+            DOM.guestCategoryEl.style.display = 'block';
+        } else {
+            DOM.guestCategoryEl.textContent = '';
+            DOM.guestCategoryEl.style.display = 'none';
         }
+    }
+
+    // Isi otomatis kolom nama di form RSVP jika nama tamu spesifik tersedia
+    if (DOM.rsvp.name && STATE.guestName !== "Tamu Undangan" && !DOM.rsvp.name.value) {
+        DOM.rsvp.name.value = STATE.guestName;
+    }
+}
+
+async function resolveGuestFromDatabase() {
+    const code = getGuestCodeFromURL();
+    STATE.guestCode = code;
+
+    if (!code) {
+        applyGuestProfile({ code: "", name: "Tamu Undangan", category: "" });
+        return;
+    }
+
+    if (!STATE.isFirebaseActive || !STATE.db) {
+        applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
+        return;
+    }
+
+    try {
+        const docRef = STATE.db.collection(CONFIG.collections.guests).doc(code);
+        const docSnap = await docRef.get();
+
+        if (docSnap.exists) {
+            const data = docSnap.data() || {};
+            applyGuestProfile({
+                code,
+                name: data.name || "Tamu Undangan",
+                category: data.category || ""
+            });
+        } else {
+            applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
+        }
+    } catch (err) {
+        console.warn("Gagal memuat data tamu berdasarkan kode:", err);
+        applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
     }
 }
 
@@ -95,21 +165,21 @@ function animateCoverOnLoad() {
 DOM.btnOpen.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     DOM.btnOpen.classList.add('btn-unlocking');
-    
+
     const coverArch = document.querySelector('.cover-glass-overlay');
-    if(coverArch) coverArch.style.transform = 'scale(1.05)';
-    
+    if (coverArch) coverArch.style.transform = 'scale(1.05)';
+
     setTimeout(() => {
         DOM.cover.classList.remove('is-visible', 'animate-zoom');
         DOM.cover.classList.add('opened-dramatic');
-    }, 500); 
-    
+    }, 500);
+
     setTimeout(() => {
-        DOM.body.style.overflow = 'auto'; 
+        DOM.body.style.overflow = 'auto';
         initScrollAnimations();
         initCountUpNumbers();
-    }, 1100); 
-    
+    }, 1100);
+
     setTimeout(() => {
         DOM.musicControl.style.display = 'block';
         playAudio();
@@ -120,7 +190,7 @@ DOM.btnOpen.addEventListener('click', () => {
 // 3. AUDIO & LIGHTBOX
 // ============================================================================
 function playAudio() {
-    if(DOM.bgMusic) {
+    if (DOM.bgMusic) {
         DOM.bgMusic.play().then(() => {
             STATE.isPlaying = true;
             DOM.musicControl.classList.remove('paused');
@@ -143,9 +213,11 @@ DOM.musicControl.addEventListener('click', () => {
 });
 
 window.openLightbox = function(src) {
-    DOM.lightbox.img.src = src;
-    DOM.lightbox.overlay.classList.add('active');
-    DOM.body.style.overflow = 'hidden';
+    if (src && src.match(/\.(jpeg|jpg|gif|png|webp)$/i)) {
+        DOM.lightbox.img.src = src;
+        DOM.lightbox.overlay.classList.add('active');
+        DOM.body.style.overflow = 'hidden';
+    }
 };
 
 window.closeLightbox = function() {
@@ -169,9 +241,9 @@ function initCustomSelect() {
     options.forEach(option => {
         option.addEventListener("click", function(e) {
             e.stopPropagation();
-            DOM.customSelect.text.innerHTML = this.innerHTML;
+            DOM.customSelect.text.textContent = this.textContent;
             DOM.rsvp.attendance.value = this.getAttribute("data-value");
-            
+
             DOM.customSelect.selected.classList.remove("select-arrow-active");
             DOM.customSelect.items.classList.add("select-hide");
             DOM.customSelect.selected.style.borderColor = 'var(--accent-color)';
@@ -190,25 +262,22 @@ function initCustomSelect() {
 // 5. ANIMATION SYSTEMS (SCROLL & COUNT)
 // ============================================================================
 function initScrollAnimations() {
-    // 1. Observer Standar (Bolak-balik saat di-scroll naik/turun)
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('is-visible');
             } else {
-                // Menghapus class saat tidak di layar agar animasi kembali terulang
                 entry.target.classList.remove('is-visible');
             }
         });
     }, { threshold: 0.15, rootMargin: "0px 0px -50px 0px" });
 
     const targets = document.querySelectorAll('.animate-slide-up, .animate-fade-in, .animate-fade-left, .animate-fade-right, .animate-zoom');
-    
+
     targets.forEach(t => {
         if (!DOM.cover.contains(t) && t !== DOM.cover) observer.observe(t);
     });
 
-    // 2. Observer Khusus Kisah/Cinematic & Garis Hubung (Juga Bolak-balik)
     const cinematicObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -227,13 +296,13 @@ function initCountUpNumbers() {
     const countElements = document.querySelectorAll('.count-up');
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            if(entry.isIntersecting) {
+            if (entry.isIntersecting) {
                 const target = +entry.target.getAttribute('data-target');
                 let count = 0;
                 const speed = target / 40;
 
                 const update = () => {
-                    if(count < target) {
+                    if (count < target) {
                         count += speed;
                         entry.target.innerText = Math.ceil(count);
                         requestAnimationFrame(update);
@@ -251,45 +320,43 @@ function initCountUpNumbers() {
 }
 
 // ============================================================================
-// 6. TOGGLE GIFT SECTION
+// 6. TOGGLE GIFT SECTION (CLEAN GLASS)
 // ============================================================================
-window.toggleGiftSection = function() {
-    const giftWrapper = document.getElementById('gift-wrapper');
-    const btnGift = document.getElementById('btn-toggle-gift');
-    
-    if (giftWrapper.classList.contains('gift-hidden')) {
-        giftWrapper.classList.remove('gift-hidden');
-        giftWrapper.classList.add('gift-show');
-        btnGift.innerHTML = 'Tutup Tanda Kasih ✕';
-        btnGift.style.backgroundColor = 'var(--bg-dark)';
+window.toggleCleanGift = function() {
+    const content = document.getElementById('clean-gift-content');
+    const btn = document.getElementById('btn-clean');
+
+    if (content.classList.contains('is-open')) {
+        content.classList.remove('is-open');
+        btn.classList.remove('is-active');
+        btn.textContent = 'Buka Tanda Kasih';
     } else {
-        giftWrapper.classList.remove('gift-show');
-        giftWrapper.classList.add('gift-hidden');
-        btnGift.innerHTML = '🎁 Berikan Tanda Kasih';
-        btnGift.style.backgroundColor = 'var(--accent-color)';
+        content.classList.add('is-open');
+        btn.classList.add('is-active');
+        btn.textContent = 'Tutup Tanda Kasih ✕';
     }
 };
 
 // ============================================================================
-// 7. NOTIFICATION & UTILS
+// 7. NOTIFICATION, COPY TRACKING & VALIDATION
 // ============================================================================
 const ToastManager = {
     timeoutId: null,
     show(msg, type = 'success') {
         const toast = DOM.toast.container;
         const icon = toast.querySelector('.toast-icon');
-        DOM.toast.message.innerText = msg;
-        
+        DOM.toast.message.textContent = msg;
+
         if (type === 'success') {
-            if(icon) icon.innerText = '✨';
+            if (icon) icon.textContent = '✨';
             toast.classList.remove('error');
         } else {
-            if(icon) icon.innerText = '⚠️';
+            if (icon) icon.textContent = '⚠️';
             toast.classList.add('error');
         }
-        
+
         toast.classList.add('show');
-        
+
         if (this.timeoutId) clearTimeout(this.timeoutId);
         this.timeoutId = setTimeout(() => {
             toast.classList.remove('show');
@@ -297,74 +364,169 @@ const ToastManager = {
     }
 };
 
-window.copyText = function(text, btn) {
-    navigator.clipboard.writeText(text).then(() => {
-        const old = btn.innerText;
-        btn.innerText = "Tersalin! ✔";
-        ToastManager.show("Berhasil menyalin ke papan klip.");
-        setTimeout(() => btn.innerText = old, 2000);
-    });
-};
+async function logGiftCopyClick(btn) {
+    if (!STATE.isFirebaseActive || !STATE.db) return;
 
-function sanitizeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
+    const now = Date.now();
+    if (now - STATE.lastCopyTime < STATE.copyCooldown) return;
+    STATE.lastCopyTime = now;
 
-// ============================================================================
-// 8. DATABASE INTEGRATION (FIREBASE)
-// ============================================================================
-function checkFirebaseStatus() {
-    if (CONFIG.firebase.apiKey && CONFIG.firebase.projectId) {
-        initFirebase();
-    } else {
-        initLocalStorageFallback();
+    const label = btn ? (btn.getAttribute('data-copy-label') || 'Tanda Kasih') : 'Tanda Kasih';
+    const currentGuestName = (DOM.rsvp.name && DOM.rsvp.name.value.trim()) || STATE.guestName || 'Tamu Undangan';
+
+    try {
+        await STATE.db.collection(CONFIG.collections.copyLogs).add({
+            guestCode: STATE.guestCode || 'tanpa-kode',
+            guestName: currentGuestName.slice(0, 60),
+            label: label.slice(0, 80),
+            copiedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    } catch (err) {
+        // Kegagalan log tidak boleh mengganggu pengalaman salin rekening tamu
+        console.warn("Log salin rekening gagal dicatat:", err);
     }
 }
 
-function initFirebase() {
-    firebase.initializeApp(CONFIG.firebase);
-    const db = firebase.firestore();
-
-    db.collection("rsvp_tamu").orderBy("waktu_submit", "desc").onSnapshot((snap) => {
-        STATE.allWishes = [];
-        snap.forEach(doc => STATE.allWishes.push(doc.data()));
-        renderWishes();
-    }, (error) => {
-        console.error("Firebase Snapshot Error:", error);
+window.copyText = function(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+        const old = btn.innerHTML;
+        btn.innerHTML = `<span class="copy-icon">✔</span> Tersalin!`;
+        ToastManager.show("Berhasil menyalin ke papan klip.");
+        logGiftCopyClick(btn);
+        setTimeout(() => {
+            btn.innerHTML = old;
+        }, 2000);
+    }).catch(() => {
+        ToastManager.show("Gagal menyalin otomatis. Silakan salin manual.", "error");
     });
+};
 
-    DOM.rsvp.form.addEventListener('submit', function(e) {
+function validateForm() {
+    const nama = DOM.rsvp.name.value.trim();
+    const ucapan = DOM.rsvp.wish.value.trim();
+    const kehadiran = DOM.rsvp.attendance.value;
+
+    if (!nama || !ucapan) {
+        ToastManager.show("Nama dan ucapan tidak boleh kosong!", "error");
+        return false;
+    }
+
+    if (nama.length > 50) {
+        ToastManager.show("Nama terlalu panjang (Maks 50 karakter)", "error");
+        return false;
+    }
+
+    if (ucapan.length > 500) {
+        ToastManager.show("Ucapan terlalu panjang (Maks 500 karakter)", "error");
+        return false;
+    }
+
+    if (!kehadiran) {
+        ToastManager.show("Silakan pilih Konfirmasi Kehadiran!", "error");
+        DOM.customSelect.selected.style.borderColor = '#c62828';
+        return false;
+    }
+
+    return true;
+}
+
+// ============================================================================
+// 8. DATABASE INTEGRATION (FIREBASE FIRESTORE)
+// ============================================================================
+async function initDatabaseAndGuest() {
+    if (CONFIG.firebase.apiKey && CONFIG.firebase.projectId && typeof firebase !== 'undefined') {
+        try {
+            if (!firebase.apps.length) {
+                firebase.initializeApp(CONFIG.firebase);
+            }
+            STATE.db = firebase.firestore();
+            STATE.isFirebaseActive = true;
+
+            await resolveGuestFromDatabase();
+            initFirebaseRSVP();
+            return;
+        } catch (err) {
+            console.warn("Firebase gagal diinisialisasi, beralih ke localStorage:", err);
+        }
+    }
+
+    STATE.isFirebaseActive = false;
+    resolveGuestFromURLOnly();
+    initLocalStorageFallback();
+}
+
+function resolveGuestFromURLOnly() {
+    const code = getGuestCodeFromURL();
+    applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
+}
+
+async function syncGuestRSVPStatus(nama, kehadiran) {
+    if (!STATE.guestCode || !STATE.isFirebaseActive || !STATE.db) return;
+
+    try {
+        const guestRef = STATE.db.collection(CONFIG.collections.guests).doc(STATE.guestCode);
+        await guestRef.set({
+            rsvpStatus: kehadiran,
+            rsvpSubmittedName: nama,
+            rsvpUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (err) {
+        console.warn("Sinkronisasi status RSVP ke profil tamu tertunda:", err);
+    }
+}
+
+function initFirebaseRSVP() {
+    STATE.db.collection(CONFIG.collections.rsvp)
+        .orderBy("waktu_submit", "desc")
+        .onSnapshot((snap) => {
+            STATE.allWishes = [];
+            snap.forEach(doc => STATE.allWishes.push(doc.data()));
+            renderWishes();
+        }, (error) => {
+            console.error("Firebase Snapshot Error:", error);
+        });
+
+    DOM.rsvp.form.addEventListener('submit', async function(e) {
         e.preventDefault();
-        
-        const attendanceVal = DOM.rsvp.attendance.value;
-        if (!attendanceVal) {
-            ToastManager.show("Silakan pilih Konfirmasi Kehadiran terlebih dahulu!", "error");
-            DOM.customSelect.selected.style.borderColor = '#c62828';
+
+        const now = Date.now();
+        if (now - STATE.lastSubmitTime < STATE.submitCooldown) {
+            ToastManager.show("Tunggu sebentar sebelum mengirim pesan lagi.", "error");
             return;
         }
+
+        if (!validateForm()) return;
 
         const btn = DOM.rsvp.submitBtn;
         const oldText = btn.innerText;
         btn.innerText = "Mengirim...";
         btn.disabled = true;
 
-        db.collection("rsvp_tamu").add({
-            nama: DOM.rsvp.name.value,
-            kehadiran: attendanceVal,
-            ucapan: DOM.rsvp.wish.value,
+        const cleanNama = DOM.rsvp.name.value.trim();
+        const cleanKehadiran = DOM.rsvp.attendance.value;
+        const cleanUcapan = DOM.rsvp.wish.value.trim();
+
+        const payload = {
+            nama: cleanNama,
+            kehadiran: cleanKehadiran,
+            ucapan: cleanUcapan,
+            guestCode: STATE.guestCode || null,
             waktu_submit: firebase.firestore.FieldValue.serverTimestamp()
-        }).then(() => {
+        };
+
+        try {
+            await STATE.db.collection(CONFIG.collections.rsvp).add(payload);
+            await syncGuestRSVPStatus(cleanNama, cleanKehadiran);
+            STATE.lastSubmitTime = Date.now();
             ToastManager.show("Terima kasih! Doa & konfirmasi Anda telah tersimpan.");
             handleResetForm();
-        }).catch(err => {
+        } catch (err) {
             console.error(err);
-            ToastManager.show("Gagal mengirim pesan. Cek koneksi atau izin Firebase Anda.", "error");
-        }).finally(() => {
+            ToastManager.show("Gagal mengirim pesan. Cek koneksi Anda.", "error");
+        } finally {
             btn.innerText = oldText;
             btn.disabled = false;
-        });
+        }
     });
 }
 
@@ -375,12 +537,14 @@ function initLocalStorageFallback() {
 
     DOM.rsvp.form.addEventListener('submit', function(e) {
         e.preventDefault();
-        
-        const attendanceVal = DOM.rsvp.attendance.value;
-        if (!attendanceVal) {
-            ToastManager.show("Silakan pilih Konfirmasi Kehadiran!", "error");
+
+        const now = Date.now();
+        if (now - STATE.lastSubmitTime < STATE.submitCooldown) {
+            ToastManager.show("Tunggu sebentar sebelum mengirim pesan lagi.", "error");
             return;
         }
+
+        if (!validateForm()) return;
 
         const btn = DOM.rsvp.submitBtn;
         btn.innerText = "Menyimpan...";
@@ -388,14 +552,16 @@ function initLocalStorageFallback() {
 
         setTimeout(() => {
             const newWish = {
-                nama: DOM.rsvp.name.value,
-                kehadiran: attendanceVal,
-                ucapan: DOM.rsvp.wish.value,
+                nama: DOM.rsvp.name.value.trim(),
+                kehadiran: DOM.rsvp.attendance.value,
+                ucapan: DOM.rsvp.wish.value.trim(),
+                guestCode: STATE.guestCode || null,
                 waktu_submit: new Date().toISOString()
             };
             STATE.allWishes.unshift(newWish);
             localStorage.setItem('weddingWishes', JSON.stringify(STATE.allWishes));
-            
+
+            STATE.lastSubmitTime = Date.now();
             renderWishes();
             ToastManager.show("Data tersimpan (Mode Offline).");
             handleResetForm();
@@ -410,10 +576,10 @@ function initLocalStorageFallback() {
 // ============================================================================
 function renderWishes() {
     if (!DOM.rsvp.list) return;
-    
+
     DOM.rsvp.container.style.display = STATE.allWishes.length > 0 ? 'block' : 'none';
     DOM.rsvp.list.innerHTML = '';
-    
+
     const toShow = STATE.allWishes.slice(0, STATE.displayedWishesCount);
 
     toShow.forEach(w => {
@@ -421,26 +587,43 @@ function renderWishes() {
         const badgeClass = isHadir ? 'badge-hadir' : 'badge-absen';
         const badgeText = isHadir ? '✓ Hadir' : '✕ Berhalangan';
 
-        DOM.rsvp.list.innerHTML += `
-            <div class="wish-item">
-                <div class="wish-header">
-                    <span class="wish-name">${sanitizeHTML(w.nama)}</span>
-                    <span class="badge ${badgeClass}">${badgeText}</span>
-                </div>
-                <p class="wish-text">"${sanitizeHTML(w.ucapan)}"</p>
-            </div>
-        `;
+        const itemEl = document.createElement('div');
+        itemEl.className = 'wish-item';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'wish-header';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'wish-name';
+        nameEl.textContent = w.nama || 'Tamu Undangan';
+
+        const badgeEl = document.createElement('span');
+        badgeEl.className = `badge ${badgeClass}`;
+        badgeEl.textContent = badgeText;
+
+        const textEl = document.createElement('p');
+        textEl.className = 'wish-text';
+        textEl.textContent = `"${w.ucapan || ''}"`;
+
+        headerEl.appendChild(nameEl);
+        headerEl.appendChild(badgeEl);
+        itemEl.appendChild(headerEl);
+        itemEl.appendChild(textEl);
+        DOM.rsvp.list.appendChild(itemEl);
     });
 
-    DOM.rsvp.btnLoadMore.style.display = 
+    DOM.rsvp.btnLoadMore.style.display =
         STATE.allWishes.length > STATE.displayedWishesCount ? 'inline-block' : 'none';
 }
 
 function handleResetForm() {
     DOM.rsvp.form.reset();
     DOM.rsvp.attendance.value = "";
-    DOM.customSelect.text.innerHTML = "Konfirmasi Kehadiran";
+    DOM.customSelect.text.textContent = "Konfirmasi Kehadiran";
     DOM.customSelect.selected.style.borderColor = 'var(--accent-color)';
+    if (STATE.guestName && STATE.guestName !== "Tamu Undangan" && DOM.rsvp.name) {
+        DOM.rsvp.name.value = STATE.guestName;
+    }
 }
 
 DOM.rsvp.btnLoadMore.addEventListener('click', () => {
