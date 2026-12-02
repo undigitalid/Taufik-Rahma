@@ -74,30 +74,409 @@ h2, h3, .subtitle-cover, .event-heading { font-family: var(--font-serif); color:
 .btn-primary, .submit-btn { background-color: var(--accent-color); color: #fff; border: none; padding: 12px 28px; border-radius: 30px; font-size: 0.85rem; cursor: pointer; margin-top: 15px; font-family: var(--font-sans); font-weight: 500; transition: var(--transition-smooth); text-transform: uppercase; letter-spacing: 1.5px; box-shadow: var(--shadow-md); display: inline-block; }
 .btn-primary:hover, .submit-btn:hover { background-color: var(--bg-dark); transform: translateY(-4px); box-shadow: var(--shadow-lg); }
 .btn-unlocking { transform: scale(0) !important; opacity: 0; pointer-events: none; }
-
 /* ==========================================================================
-   7. WITH LOVE SECTION
+   7. WITH LOVE SECTION (VISUAL PRODUCTION THEME)
    ========================================================================== */
-.section-title { font-size: 2.2rem; letter-spacing: 2px; margin-bottom: 20px; color: var(--bg-dark); font-style: italic; }
-#with-love .section-title { color: #fff; text-shadow: 1px 1px 10px rgba(0,0,0,0.3); }
-.ayat { font-family: var(--font-serif); font-size: 1.05rem; font-style: italic; font-weight: 400; max-width: 550px; line-height: 1.8; color: #fff; text-shadow: 1px 1px 8px rgba(0,0,0,0.5); margin: 0 auto; }
+.grid-journal-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    position: relative;
+    padding: 80px 20px 40px 20px;
+    
+    background-color: #fdfbf7;
+    background-image: radial-gradient(rgba(106, 123, 109, 0.15) 1.5px, transparent 1.5px);
+    background-size: 25px 25px;
+    z-index: 1;
+}
 
+.grid-journal-section::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0; 
+    height: 100px;
+    background: linear-gradient(to bottom, transparent, #ffffff);
+    z-index: 0;
+}
+
+/* ==========================================================
+   ORNAMEN BACKGROUND (Menyebar secara seimbang)
+   ========================================================== */
+.grid-ornaments {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 1; 
+    pointer-events: none; 
+}
+
+/* Kiri Atas: Teks Frame */
+.ornament-text {
+    position: absolute;
+    top: 15%;
+    left: 8%;
+    font-family: var(--font-script);
+    font-size: 2.2rem; 
+    color: rgba(106, 123, 109, 0.6); 
+    transform: rotate(-10deg);
+}
+
+/* Kanan Atas: Daun ditarik mentok ke atas & diperbesar */
+.ornament-leaf {
+    position: absolute;
+    top: 20px; /* Ditarik aman ke area atas kotak */
+    right: 5%;
+    font-size: 3rem; /* Diperbesar */
+    transform: rotate(15deg);
+    filter: grayscale(10%) opacity(0.7); /* Warna lebih tegas */
+}
+
+/* Kiri Bawah: Roll Film digeser ke kiri layar & diperbesar */
+.ornament-film {
+    position: absolute;
+    bottom: 26%;
+    left: 8%; /* Digeser ke pinggir kiri */
+    width: 50px; /* Diperbesar agar setengahnya tetap terlihat jelas */
+    height: 50px;
+    color: rgba(106, 123, 109, 0.35); /* Opacity sangat tajam */
+    transform: rotate(-15deg);
+}
+
+/* Kanan Bawah: Kamera dipertegas */
+.ornament-camera {
+    position: absolute;
+    bottom: 24%;
+    right: 8%; 
+    width: 40px; 
+    height: 40px;
+    color: rgba(106, 123, 109, 0.5); /* Opacity sangat tajam */
+    transform: rotate(15deg);
+}
+
+/* ==========================================================
+   WADAH MEMO UTAMA & SELOTIP
+   ========================================================== */
+.scrapbook-memo-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    z-index: 2;
+    transform: rotate(2deg); 
+    margin-bottom: 30px;
+}
+
+.memo-tape {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-4deg);
+    width: 110px;
+    height: 28px;
+    background: rgba(106, 123, 109, 0.3); 
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    border-radius: 2px;
+    z-index: 5;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+/* ==========================================================
+   KERTAS PUTIH & PAPERCLIP
+   ========================================================== */
+.scrapbook-memo-card {
+    position: relative; 
+    background: #ffffff;
+    padding: 55px 35px 45px 35px;
+    border-radius: 12px;
+    box-shadow: 0 25px 50px rgba(58, 71, 61, 0.12);
+    border: 1px solid rgba(106, 123, 109, 0.15);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+}
+
+.paper-clip-aesthetic {
+    position: absolute;
+    top: -18px; 
+    left: 25px; 
+    width: 20px;
+    height: 70px;
+    border: 3px solid #d4c4a8; 
+    border-radius: 15px;
+    z-index: 10;
+    transform: rotate(-8deg);
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.15);
+}
+.paper-clip-aesthetic::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: -6px;
+    width: 15px;
+    height: 45px;
+    border: 3px solid #d4c4a8;
+    border-left: none;
+    border-radius: 0 15px 15px 0;
+}
+
+/* ==========================================================
+   TIPOGRAFI TEKS KISAH KASIH
+   ========================================================== */
+.memo-title {
+    font-family: var(--font-script);
+    font-size: 4.2rem;
+    color: var(--bg-dark);
+    line-height: 1;
+    margin-bottom: 20px;
+    transform: rotate(-3deg);
+}
+
+.memo-ayat {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: var(--text-dark);
+    font-style: italic;
+    margin-bottom: 30px;
+    font-weight: 500;
+}
+
+.memo-surah {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent-color);
+    padding: 6px 20px;
+    border-radius: 30px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 10px rgba(106, 123, 109, 0.2);
+}
+
+/* ==========================================================
+   LANJUTKAN PERJALANAN (SCROLL INDICATOR)
+   ========================================================== */
+.journal-scroll-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    z-index: 2;
+    margin-top: auto;
+}
+
+.journal-scroll-text {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    color: var(--bg-dark);
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.journal-scroll-line {
+    width: 1.5px;
+    height: 60px;
+    background: rgba(44, 51, 46, 0.15);
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+}
+
+.journal-scroll-line::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 35%;
+    background: var(--bg-dark); 
+    animation: scrollDropJournal 1.8s infinite cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes scrollDropJournal {
+    0% { transform: translateY(-150%); }
+    100% { transform: translateY(300%); }
+}
 /* ==========================================================================
-   8. BRIDE & GROOM SECTION
+   8. BRIDE & GROOM SECTION (EDITORIAL MOODBOARD - WARM GREIGE)
    ========================================================================== */
-.salam { font-size: 0.85rem; margin-bottom: 40px; line-height: 1.7; color: var(--accent-hover); }
-.couple-cards { display: flex; flex-direction: column; gap: 50px; width: 100%; align-items: center; }
-.person { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.aesthetic-frame { width: 170px; height: 240px; border-radius: 85px 85px 8px 8px; overflow: hidden; padding: 6px; background-color: #fff; margin-bottom: 15px; box-shadow: 0 10px 25px rgba(58, 71, 61, 0.15); position: relative; transition: var(--transition-smooth); }
-.aesthetic-frame:hover { transform: translateY(-8px); box-shadow: 0 15px 35px rgba(58, 71, 61, 0.25); }
-.aesthetic-frame img { width: 100%; height: 100%; object-fit: cover; border-radius: 80px 80px 4px 4px; }
-.name-script { font-size: 3.2rem; margin-bottom: -5px; line-height: 1; }
-.full-name { font-family: var(--font-serif); font-size: 1.1rem; margin-bottom: 8px; font-weight: 600; letter-spacing: 1px; }
-.parents { font-size: 0.8rem; margin-bottom: 12px; color: var(--accent-hover); }
-.ig-link { color: var(--accent-color); text-decoration: none; font-size: 0.8rem; padding: 6px 18px; border: 1px solid var(--accent-color); border-radius: 30px; transition: var(--transition-smooth); display: inline-block; width: auto; font-weight: 500; }
-.ig-link:hover { background-color: var(--accent-color); color: #fff; }
-.dan { font-size: 3rem; margin: -15px 0; color: var(--accent-color); opacity: 0.7; }
+.moodboard-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 20px 80px 20px;
+    background-color: #e5e1d8; /* Warna Warm Greige yang nge-blend estetik */
+    position: relative;
+    z-index: 2;
+    overflow: hidden; 
+}
 
+.intro-text {
+    text-align: center;
+    max-width: 500px;
+    margin-bottom: 70px; 
+}
+
+.salam {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-style: italic;
+    color: var(--bg-dark);
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.opening-words {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--text-dark);
+}
+
+.moodboard-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 400px;
+    margin-bottom: 50px;
+}
+
+.mb-visual {
+    position: relative;
+    width: 100%;
+    padding: 20px 0 40px 0; 
+}
+
+.mb-backdrop {
+    position: absolute;
+    top: 0;
+    width: 75%;
+    height: 240px;
+    background-color: rgba(106, 123, 109, 0.1); 
+    border: 1px dashed rgba(106, 123, 109, 0.3);
+    z-index: 0;
+}
+
+.mb-photo {
+    position: relative;
+    z-index: 1;
+    width: 65%;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 8px 8px 35px 8px; 
+    box-shadow: 10px 20px 40px rgba(0,0,0,0.1);
+}
+
+.mb-photo img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    filter: grayscale(10%) contrast(105%);
+}
+
+.mb-tape {
+    position: absolute;
+    top: -10px;
+    width: 65px;
+    height: 22px;
+    background: rgba(224, 214, 196, 0.85); 
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.mb-name-overlap {
+    position: absolute;
+    bottom: -25px; 
+    font-family: var(--font-script);
+    font-size: 5rem;
+    color: var(--bg-dark);
+    z-index: 3;
+    line-height: 0.8;
+    text-shadow: 2px 2px 0px #ffffff, -2px -2px 0px #ffffff, -2px 2px 0px #ffffff, 2px -2px 0px #ffffff;
+}
+
+.groom .mb-backdrop { left: 5%; transform: rotate(-4deg); }
+.groom .mb-photo { transform: rotate(3deg); }
+.groom .mb-tape { right: -15px; transform: rotate(15deg); }
+.groom .mb-name-overlap { right: -20px; text-align: right; }
+
+.bride .mb-backdrop { right: 5%; transform: rotate(4deg); }
+.bride .mb-photo { transform: rotate(-3deg); }
+.bride .mb-tape { left: -15px; transform: rotate(-15deg); }
+.bride .mb-name-overlap { left: -20px; text-align: left; }
+
+.mb-details {
+    text-align: center;
+    margin-top: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+    position: relative;
+}
+
+.mb-fullname {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.mb-desc {
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    font-style: italic;
+    color: rgba(44, 51, 46, 0.8);
+    margin-bottom: 20px;
+    padding: 0 20px;
+}
+
+.mb-parents {
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--text-dark);
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+.mb-parents span {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.mb-ig {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: var(--bg-dark);
+    text-decoration: none;
+    border: 1px solid var(--bg-dark);
+    padding: 8px 25px;
+    border-radius: 30px;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+}
+.mb-ig:hover {
+    background: var(--bg-dark);
+    color: #ffffff;
+}
+
+.mb-divider {
+    font-family: var(--font-script);
+    font-size: 4rem;
+    color: rgba(106, 123, 109, 0.2); 
+    margin: 10px 0 40px 0;
+    line-height: 1;
+}
 /* ==========================================================================
    9. EVENTS SECTION
    ========================================================================== */
@@ -255,20 +634,227 @@ h2, h3, .subtitle-cover, .event-heading { font-family: var(--font-serif); color:
 }
 
 /* ==========================================================================
-   11. WEDDING GIFT (ACCORDION)
+   11. WEDDING GIFT (CLEAN FROSTED GLASS & CAROUSEL)
    ========================================================================== */
-.gift-hidden { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.7s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease; width: 100%; }
-.gift-show { max-height: 2500px; opacity: 1; margin-top: 30px; }
-.gift-container { display: grid; grid-template-columns: 1fr; gap: 15px; width: 100%; }
-.gift-card { background: #fff; border: 1px solid var(--border-color); border-radius: 15px; padding: 25px 15px; display: flex; flex-direction: column; align-items: center; box-shadow: var(--shadow-sm); transition: var(--transition-smooth); }
-.gift-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); border-color: var(--accent-color); }
-.bank-logo { height: 30px; width: auto; margin-bottom: 12px; object-fit: contain; }
-.bank-name { font-family: var(--font-serif); font-size: 1.2rem; margin-bottom: 8px; color: var(--bg-dark); font-weight: 600; }
-.rek-number { font-size: 1.3rem; font-weight: 600; margin: 5px 0; letter-spacing: 1.5px; color: var(--bg-dark); }
-.rek-name { font-size: 0.85rem; font-weight: 500; color: var(--accent-hover); }
-.btn-copy { background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color); padding: 6px 20px; border-radius: 30px; cursor: pointer; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth); margin-top: 12px; width: auto; }
-.btn-copy:hover { background: var(--accent-color); color: #fff; }
 
+/* 1. Wrapper Utama Kaca Frosted */
+.clean-glass-wrapper {
+    background: rgba(255, 255, 255, 0.88); 
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 24px;
+    padding: 50px 25px 35px 25px;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+    position: relative;
+    overflow: hidden;
+}
+
+/* 2. Tipografi Bagian Atas */
+.clean-gift-title {
+    font-family: var(--font-serif);
+    font-size: 3.5rem;
+    color: var(--bg-dark);
+    margin-bottom: 10px;
+    line-height: 1;
+}
+
+.clean-divider {
+    width: 60px;
+    height: 2px;
+    background: var(--accent-color);
+    margin: 0 auto 20px auto;
+    border-radius: 2px;
+}
+
+.clean-gift-desc {
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: var(--text-dark);
+    line-height: 1.7;
+    margin-bottom: 30px;
+    font-weight: 500;
+}
+
+/* 3. Tombol Buka Tanda Kasih */
+.btn-clean-outline {
+    background: transparent;
+    color: var(--bg-dark);
+    border: 1.5px solid var(--bg-dark);
+    padding: 14px 35px;
+    border-radius: 30px;
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.btn-clean-outline:hover { 
+    background: var(--bg-dark); 
+    color: #fff; 
+    transform: translateY(-3px); 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+}
+.btn-clean-outline.is-active { 
+    background: var(--bg-dark); 
+    color: #fff; 
+}
+
+/* 4. Animasi Buka Tutup Konten */
+.clean-gift-hidden {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease;
+}
+.clean-gift-hidden.is-open {
+    max-height: 2500px;
+    opacity: 1;
+    margin-top: 35px;
+}
+
+/* 5. Fix Ukuran Logo Bank */
+.bank-logo-fix {
+    height: 30px !important;
+    width: auto !important;
+    max-width: 100px;
+    margin-bottom: 15px;
+    object-fit: contain;
+}
+
+/* 6. Area Scroll Horizontal (Carousel) */
+.gift-carousel-track {
+    display: flex;
+    gap: 15px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 10px 5px 25px 5px; 
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -ms-overflow-style: none; 
+    scrollbar-width: none; 
+}
+.gift-carousel-track::-webkit-scrollbar {
+    display: none; 
+}
+
+/* 7. Desain Kartu Rekening & Alamat */
+.gift-card-slide {
+    flex: 0 0 250px; 
+    scroll-snap-align: center;
+    background: #fff;
+    border: 1px solid rgba(106, 123, 109, 0.15);
+    border-radius: 16px;
+    padding: 25px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.gift-card-slide:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(58, 71, 61, 0.15);
+}
+
+.bank-name { font-family: var(--font-serif); font-size: 1.2rem; color: var(--bg-dark); font-weight: 600; }
+.rek-number { font-size: 1.3rem; font-weight: 600; margin: 5px 0; letter-spacing: 1.5px; color: var(--bg-dark); }
+.rek-name { font-size: 0.85rem; font-weight: 500; color: var(--accent-hover); margin-bottom: 10px; }
+
+/* 8. Desain Tombol Salin (FIXED SPACING ICON & TEXT) */
+.btn-copy-aesthetic {
+    background: rgba(106, 123, 109, 0.05); 
+    border: 1px solid var(--accent-color);
+    color: var(--accent-color);
+    padding: 10px 15px; 
+    border-radius: 30px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 15px;
+    width: 100%;
+    
+    /* PAKSA KUMPUL DI TENGAH DAN MATIKAN CSS BAWAAN */
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important; 
+    justify-content: center !important; 
+    gap: 8px !important; 
+    white-space: nowrap !important;
+}
+
+.btn-copy-aesthetic:hover {
+    background: var(--accent-color);
+    color: #fff;
+    box-shadow: 0 5px 15px rgba(106, 123, 109, 0.25);
+}
+
+.copy-icon { 
+    font-size: 1.1rem !important; 
+    line-height: 1 !important;
+    margin: 0 !important; 
+    padding: 0 !important;
+    display: inline-block !important;
+}
+
+/* 9. Teks Petunjuk Geser / Swipe */
+.swipe-hint-text {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    color: var(--text-dark);
+    opacity: 0.6;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: 0px;
+    margin-bottom: 20px;
+    animation: pulseHint 2s infinite alternate;
+}
+@keyframes pulseHint {
+    0% { opacity: 0.3; transform: scale(0.98); }
+    100% { opacity: 0.8; transform: scale(1.02); }
+}
+
+/* 10. Petunjuk Scroll ke Bawah (RSVP) */
+.scroll-down-rsvp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 35px;
+    text-decoration: none;
+    color: var(--accent-color);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: color 0.3s ease;
+}
+.scroll-down-rsvp:hover { color: var(--bg-dark); }
+.arrow-bounce {
+    font-size: 1.2rem;
+    margin-top: 5px;
+    animation: bounceDown 1.5s infinite;
+}
+@keyframes bounceDown { 
+    0%, 100% { transform: translateY(0); } 
+    50% { transform: translateY(6px); } 
+}
+.copy-icon { 
+    font-size: 1.1rem !important; 
+    line-height: 1 !important;
+    margin: 0 !important; 
+    padding: 0 !important;
+    display: inline-block !important;
+    width: auto !important; /* INI PENAWAR RACUNNYA BRO */
+}
 /* ==========================================================================
    12. RSVP & WISHES
    ========================================================================== */
@@ -376,4 +962,18 @@ footer p { font-size: 0.85rem; opacity: 0.8; margin-top: 10px; letter-spacing: 3
     .title-couple { font-size: 6rem; }
     .name-script { font-size: 5.5rem; }
     .event-date-number { font-size: 6.5rem; }
+}
+.clothesline-scroll {
+    -webkit-overflow-scrolling: touch; /* Bikin momentum scroll di iOS */
+    scroll-snap-type: x mandatory; /* Biar tiap digeser pas berenti di tengah foto */
+}
+
+.guest-category {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    font-weight: 600;
+    margin-top: 4px;
 }
