@@ -977,3 +977,38 @@ footer p { font-size: 0.85rem; opacity: 0.8; margin-top: 10px; letter-spacing: 3
     font-weight: 600;
     margin-top: 4px;
 }
+
+.guest-category {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.admin-reply-box {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f5f7f5;
+    border-left: 3px solid var(--accent-color);
+    text-align: left;
+}
+
+.admin-reply-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--bg-dark);
+    text-align: left;
+    margin-bottom: 2px;
+}
+
+.admin-reply-text {
+    font-size: 0.8rem;
+    color: var(--text-dark);
+    text-align: left;
+    margin: 0;
+}
