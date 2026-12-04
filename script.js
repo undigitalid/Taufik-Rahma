@@ -10,7 +10,7 @@
 const CONFIG = {
     // Format ISO: YYYY-MM-DDTHH:mm:ss+07:00 (WIB)
     weddingDate: "2026-12-13T09:00:00+07:00",
-    wishes: { perPage: 5, loadMoreCount: 5 },
+    wishes: { perPage: 5 },
     toast: { duration: 3500 },
     collections: {
         guests: "guests",
@@ -31,7 +31,7 @@ const CONFIG = {
 const STATE = {
     isPlaying: false,
     allWishes: [],
-    displayedWishesCount: CONFIG.wishes.perPage,
+    currentWishesPage: 1,
     isFirebaseActive: false,
     db: null,
     guestCode: "",
@@ -63,7 +63,10 @@ const DOM = {
         submitBtn: document.querySelector('.submit-btn'),
         container: document.getElementById('wishes-container'),
         list: document.getElementById('wishes-list'),
-        btnLoadMore: document.getElementById('btn-load-more')
+        btnLoadMore: document.getElementById('btn-load-more'),
+        btnPrev: document.getElementById('btn-public-wishes-prev'),
+        btnNext: document.getElementById('btn-public-wishes-next'),
+        pageInfo: document.getElementById('public-wishes-page-info')
     },
     toast: {
         container: document.getElementById('custom-toast'),
@@ -83,6 +86,7 @@ const DOM = {
 function initApp() {
     unlockPageScroll();
     initCustomSelect();
+    initWishesSlideControls();
     animateCoverOnLoad();
     initDatabaseAndGuest();
 }
@@ -160,26 +164,30 @@ function animateCoverOnLoad() {
     }, 100);
 }
 
-DOM.btnOpen.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    DOM.btnOpen.classList.add('btn-unlocking');
+if (DOM.btnOpen) {
+    DOM.btnOpen.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        DOM.btnOpen.classList.add('btn-unlocking');
 
-    const coverArch = document.querySelector('.cover-glass-overlay');
-    if (coverArch) coverArch.style.transform = 'scale(1.05)';
+        const coverArch = document.querySelector('.cover-glass-overlay');
+        if (coverArch) coverArch.style.transform = 'scale(1.05)';
 
-    setTimeout(() => {
-        DOM.cover.classList.remove('is-visible', 'animate-zoom');
-        DOM.cover.classList.add('opened-dramatic');
-        unlockPageScroll();
-        initScrollAnimations();
-        initCountUpNumbers();
-    }, 400);
+        setTimeout(() => {
+            if (DOM.cover) {
+                DOM.cover.classList.remove('is-visible', 'animate-zoom');
+                DOM.cover.classList.add('opened-dramatic');
+            }
+            unlockPageScroll();
+            initScrollAnimations();
+            initCountUpNumbers();
+        }, 400);
 
-    setTimeout(() => {
-        DOM.musicControl.style.display = 'block';
-        playAudio();
-    }, 300);
-});
+        setTimeout(() => {
+            if (DOM.musicControl) DOM.musicControl.style.display = 'block';
+            playAudio();
+        }, 300);
+    });
+}
 
 // ============================================================================
 // 3. AUDIO & LIGHTBOX
@@ -188,27 +196,31 @@ function playAudio() {
     if (DOM.bgMusic) {
         DOM.bgMusic.play().then(() => {
             STATE.isPlaying = true;
-            DOM.musicControl.classList.remove('paused');
-            DOM.musicControl.classList.add('playing');
+            if (DOM.musicControl) {
+                DOM.musicControl.classList.remove('paused');
+                DOM.musicControl.classList.add('playing');
+            }
         }).catch(err => console.warn("Autoplay diblokir:", err));
     }
 }
 
-DOM.musicControl.addEventListener('click', () => {
-    if (STATE.isPlaying) {
-        DOM.bgMusic.pause();
-        DOM.musicControl.classList.add('paused');
-        DOM.musicControl.classList.remove('playing');
-    } else {
-        DOM.bgMusic.play();
-        DOM.musicControl.classList.remove('paused');
-        DOM.musicControl.classList.add('playing');
-    }
-    STATE.isPlaying = !STATE.isPlaying;
-});
+if (DOM.musicControl) {
+    DOM.musicControl.addEventListener('click', () => {
+        if (STATE.isPlaying) {
+            if (DOM.bgMusic) DOM.bgMusic.pause();
+            DOM.musicControl.classList.add('paused');
+            DOM.musicControl.classList.remove('playing');
+        } else {
+            if (DOM.bgMusic) DOM.bgMusic.play();
+            DOM.musicControl.classList.remove('paused');
+            DOM.musicControl.classList.add('playing');
+        }
+        STATE.isPlaying = !STATE.isPlaying;
+    });
+}
 
 window.openLightbox = function(src) {
-    if (src && src.match(/\.(jpeg|jpg|gif|png|webp)$/i)) {
+    if (src && src.match(/\.(jpeg|jpg|gif|png|webp)$/i) && DOM.lightbox.overlay && DOM.lightbox.img) {
         DOM.lightbox.img.src = src;
         DOM.lightbox.overlay.classList.add('active');
         document.documentElement.style.overflowY = 'hidden';
@@ -217,7 +229,9 @@ window.openLightbox = function(src) {
 };
 
 window.closeLightbox = function() {
-    DOM.lightbox.overlay.classList.remove('active');
+    if (DOM.lightbox.overlay) {
+        DOM.lightbox.overlay.classList.remove('active');
+    }
     unlockPageScroll();
 };
 
@@ -273,7 +287,7 @@ function initScrollAnimations() {
         '.animate-slide-up, .animate-fade-in, .animate-fade-left, .animate-fade-right, .animate-zoom, .profile-anim'
     );
     targets.forEach(t => {
-        if (!DOM.cover.contains(t) && t !== DOM.cover) observer.observe(t);
+        if (DOM.cover && !DOM.cover.contains(t) && t !== DOM.cover) observer.observe(t);
     });
 
     const cinematicObserver = new IntersectionObserver((entries, obs) => {
@@ -323,6 +337,8 @@ window.toggleCleanGift = function() {
     const content = document.getElementById('clean-gift-content');
     const btn = document.getElementById('btn-clean');
 
+    if (!content || !btn) return;
+
     if (content.classList.contains('is-open')) {
         content.classList.remove('is-open');
         btn.classList.remove('is-active');
@@ -341,6 +357,7 @@ const ToastManager = {
     timeoutId: null,
     show(msg, type = 'success') {
         const toast = DOM.toast.container;
+        if (!toast || !DOM.toast.message) return;
         const icon = toast.querySelector('.toast-icon');
         DOM.toast.message.textContent = msg;
 
@@ -419,7 +436,9 @@ function validateForm() {
 
     if (!kehadiran) {
         ToastManager.show("Silakan pilih Konfirmasi Kehadiran!", "error");
-        DOM.customSelect.selected.style.borderColor = '#7e2a36';
+        if (DOM.customSelect.selected) {
+            DOM.customSelect.selected.style.borderColor = '#7e2a36';
+        }
         return false;
     }
 
@@ -486,6 +505,8 @@ function initFirebaseRSVP() {
             console.error("Firebase Snapshot Error:", error);
         });
 
+    if (!DOM.rsvp.form) return;
+
     DOM.rsvp.form.addEventListener('submit', async function(e) {
         e.preventDefault();
 
@@ -498,9 +519,11 @@ function initFirebaseRSVP() {
         if (!validateForm()) return;
 
         const btn = DOM.rsvp.submitBtn;
-        const oldText = btn.innerText;
-        btn.innerText = "Mengirim...";
-        btn.disabled = true;
+        const oldText = btn ? btn.innerText : "Kirim Pesan";
+        if (btn) {
+            btn.innerText = "Mengirim...";
+            btn.disabled = true;
+        }
 
         const cleanNama = DOM.rsvp.name.value.trim();
         const cleanKehadiran = DOM.rsvp.attendance.value;
@@ -520,6 +543,7 @@ function initFirebaseRSVP() {
         try {
             await STATE.db.collection(CONFIG.collections.rsvp).add(payload);
             await syncGuestRSVPStatus(cleanNama, cleanKehadiran);
+            STATE.currentWishesPage = 1;
             STATE.lastSubmitTime = Date.now();
             ToastManager.show("Terima kasih! Doa & konfirmasi Anda telah tersimpan.");
             handleResetForm();
@@ -527,8 +551,10 @@ function initFirebaseRSVP() {
             console.error(err);
             ToastManager.show("Gagal mengirim pesan. Cek koneksi Anda.", "error");
         } finally {
-            btn.innerText = oldText;
-            btn.disabled = false;
+            if (btn) {
+                btn.innerText = oldText;
+                btn.disabled = false;
+            }
         }
     });
 }
@@ -537,6 +563,8 @@ function initLocalStorageFallback() {
     const saved = localStorage.getItem('weddingWishes');
     STATE.allWishes = saved ? JSON.parse(saved) : [];
     renderWishes();
+
+    if (!DOM.rsvp.form) return;
 
     DOM.rsvp.form.addEventListener('submit', function(e) {
         e.preventDefault();
@@ -550,8 +578,10 @@ function initLocalStorageFallback() {
         if (!validateForm()) return;
 
         const btn = DOM.rsvp.submitBtn;
-        btn.innerText = "Menyimpan...";
-        btn.disabled = true;
+        if (btn) {
+            btn.innerText = "Menyimpan...";
+            btn.disabled = true;
+        }
 
         setTimeout(() => {
             const newWish = {
@@ -567,26 +597,108 @@ function initLocalStorageFallback() {
             STATE.allWishes.unshift(newWish);
             localStorage.setItem('weddingWishes', JSON.stringify(STATE.allWishes));
 
+            STATE.currentWishesPage = 1;
             STATE.lastSubmitTime = Date.now();
             renderWishes();
             ToastManager.show("Data tersimpan (Mode Offline).");
             handleResetForm();
-            btn.innerText = "Kirim Pesan";
-            btn.disabled = false;
+            if (btn) {
+                btn.innerText = "Kirim Pesan";
+                btn.disabled = false;
+            }
         }, 800);
     });
 }
 
 // ============================================================================
-// 9. RENDERING SYSTEM (GUESTBOOK)
+// 9. RENDERING SYSTEM (GUESTBOOK - MAX 5 PER PAGE WITH PREV/NEXT)
 // ============================================================================
+function initWishesSlideControls() {
+    if (!DOM.rsvp.list) return;
+
+    // Jika di HTML sudah ada tombol #btn-public-wishes-prev & #btn-public-wishes-next, pakai itu.
+    // Jika belum ada, buatkan kontrol slide tepat di bawah #wishes-list.
+    if (!DOM.rsvp.btnPrev || !DOM.rsvp.btnNext) {
+        const existingNav = document.getElementById('wishes-slide-nav');
+        if (!existingNav && DOM.rsvp.list.parentNode) {
+            const navWrap = document.createElement('div');
+            navWrap.id = 'wishes-slide-nav';
+            navWrap.style.cssText = 'display:none; justify-content:center; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap;';
+
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.id = 'btn-wishes-prev';
+            prevBtn.textContent = '← Sebelumnya';
+            prevBtn.style.cssText = 'padding:8px 14px; border-radius:20px; border:1px solid var(--bg-dark); background:#fff; color:var(--bg-dark); font-size:0.78rem; font-weight:600; cursor:pointer;';
+
+            const infoSpan = document.createElement('span');
+            infoSpan.id = 'wishes-slide-info';
+            infoSpan.style.cssText = 'font-size:0.78rem; color:var(--text-dark); width:auto;';
+
+            const nextBtn = DOM.rsvp.btnLoadMore || document.createElement('button');
+            if (!DOM.rsvp.btnLoadMore) {
+                nextBtn.type = 'button';
+                nextBtn.id = 'btn-wishes-next';
+                nextBtn.style.cssText = 'padding:8px 14px; border-radius:20px; border:1px solid var(--bg-dark); background:var(--bg-dark); color:#fff; font-size:0.78rem; font-weight:600; cursor:pointer;';
+            }
+            nextBtn.textContent = 'Selanjutnya →';
+
+            navWrap.appendChild(prevBtn);
+            navWrap.appendChild(infoSpan);
+            if (!DOM.rsvp.btnLoadMore) navWrap.appendChild(nextBtn);
+
+            DOM.rsvp.list.insertAdjacentElement('afterend', navWrap);
+            DOM.rsvp.btnPrev = prevBtn;
+            DOM.rsvp.btnNext = nextBtn;
+            DOM.rsvp.pageInfo = infoSpan;
+        }
+    }
+
+    if (DOM.rsvp.btnPrev) {
+        DOM.rsvp.btnPrev.addEventListener('click', () => {
+            if (STATE.currentWishesPage > 1) {
+                STATE.currentWishesPage -= 1;
+                renderWishes();
+            }
+        });
+    }
+
+    if (DOM.rsvp.btnNext) {
+        DOM.rsvp.btnNext.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(STATE.allWishes.length / CONFIG.wishes.perPage));
+            if (STATE.currentWishesPage < totalPages) {
+                STATE.currentWishesPage += 1;
+                renderWishes();
+            }
+        });
+    }
+}
+
 function renderWishes() {
     if (!DOM.rsvp.list) return;
 
-    DOM.rsvp.container.style.display = STATE.allWishes.length > 0 ? 'block' : 'none';
+    const totalItems = STATE.allWishes.length;
+    if (DOM.rsvp.container) {
+        DOM.rsvp.container.style.display = totalItems > 0 ? 'block' : 'none';
+    }
     DOM.rsvp.list.innerHTML = '';
 
-    const toShow = STATE.allWishes.slice(0, STATE.displayedWishesCount);
+    if (!totalItems) {
+        STATE.currentWishesPage = 1;
+        const navWrap = document.getElementById('wishes-slide-nav');
+        if (navWrap) navWrap.style.display = 'none';
+        if (DOM.rsvp.btnLoadMore) DOM.rsvp.btnLoadMore.style.display = 'none';
+        return;
+    }
+
+    const perPage = CONFIG.wishes.perPage;
+    const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+    if (STATE.currentWishesPage > totalPages) {
+        STATE.currentWishesPage = totalPages;
+    }
+
+    const startIdx = (STATE.currentWishesPage - 1) * perPage;
+    const toShow = STATE.allWishes.slice(startIdx, startIdx + perPage);
 
     toShow.forEach(w => {
         const isHadir = w.kehadiran === 'Hadir';
@@ -640,24 +752,39 @@ function renderWishes() {
         DOM.rsvp.list.appendChild(itemEl);
     });
 
-    DOM.rsvp.btnLoadMore.style.display =
-        STATE.allWishes.length > STATE.displayedWishesCount ? 'inline-block' : 'none';
+    const navWrap = document.getElementById('wishes-slide-nav');
+    const hasMultiplePages = totalPages > 1;
+
+    if (navWrap) {
+        navWrap.style.display = hasMultiplePages ? 'flex' : 'none';
+    }
+    if (DOM.rsvp.pageInfo) {
+        DOM.rsvp.pageInfo.textContent = `Halaman ${STATE.currentWishesPage} dari ${totalPages}`;
+    }
+    if (DOM.rsvp.btnPrev) {
+        DOM.rsvp.btnPrev.disabled = STATE.currentWishesPage <= 1;
+        DOM.rsvp.btnPrev.style.opacity = STATE.currentWishesPage <= 1 ? '0.45' : '1';
+    }
+    if (DOM.rsvp.btnNext) {
+        DOM.rsvp.btnNext.disabled = STATE.currentWishesPage >= totalPages;
+        DOM.rsvp.btnNext.style.opacity = STATE.currentWishesPage >= totalPages ? '0.45' : '1';
+        if (DOM.rsvp.btnNext === DOM.rsvp.btnLoadMore) {
+            DOM.rsvp.btnNext.style.display = hasMultiplePages ? 'inline-block' : 'none';
+            DOM.rsvp.btnNext.textContent = 'Selanjutnya →';
+        }
+    }
 }
 
 function handleResetForm() {
+    if (!DOM.rsvp.form) return;
     DOM.rsvp.form.reset();
-    DOM.rsvp.attendance.value = "";
-    DOM.customSelect.text.textContent = "Konfirmasi Kehadiran";
-    DOM.customSelect.selected.style.borderColor = 'var(--bg-dark)';
+    if (DOM.rsvp.attendance) DOM.rsvp.attendance.value = "";
+    if (DOM.customSelect.text) DOM.customSelect.text.textContent = "Konfirmasi Kehadiran";
+    if (DOM.customSelect.selected) DOM.customSelect.selected.style.borderColor = 'var(--bg-dark)';
     if (STATE.guestName && STATE.guestName !== "Tamu Undangan" && DOM.rsvp.name) {
         DOM.rsvp.name.value = STATE.guestName;
     }
 }
-
-DOM.rsvp.btnLoadMore.addEventListener('click', () => {
-    STATE.displayedWishesCount += CONFIG.wishes.loadMoreCount;
-    renderWishes();
-});
 
 // START APPLICATION
 document.addEventListener('DOMContentLoaded', initApp);
