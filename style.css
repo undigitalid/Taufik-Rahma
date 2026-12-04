@@ -2241,3 +2241,32 @@ footer p {
         justify-content: space-between;
     }
 }
+
+
+.public-wishes-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 12px;
+    flex-wrap: wrap;
+}
+.public-wishes-page-info {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+.public-wishes-nav-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid currentColor;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.public-wishes-nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
