@@ -1,6 +1,7 @@
 const ADMIN_CONFIG = {
     inviteBaseUrl: "https://taufikrahma.my.id/",
     shortCodeMaxLength: 4,
+    wishesPerPage: 2,
     // Disamarkan dengan Base64 agar tidak langsung terbaca teks polos di repo publik
     _u: "YWh0YXN0ZXJpekBnbWFpbC5jb20=",
     _cAudit: "Z2lmdF9jb3B5X2xvZ3M=",
@@ -66,6 +67,10 @@ const els = {
     guestsBody: document.getElementById('guests-table-body'),
     copyLogsBody: document.getElementById('copy-logs-body'),
     adminWishesList: document.getElementById('admin-wishes-list'),
+    wishesPagination: document.getElementById('wishes-pagination'),
+    btnWishesPrev: document.getElementById('btn-wishes-prev'),
+    btnWishesNext: document.getElementById('btn-wishes-next'),
+    wishesPageInfo: document.getElementById('wishes-page-info'),
 
     statTotalGuests: document.getElementById('stat-total-guests'),
     statHadir: document.getElementById('stat-hadir'),
@@ -97,6 +102,7 @@ let unsubPolicy = null;
 
 let latestGuests = [];
 let latestRsvp = [];
+let currentWishesPage = 1;
 let currentUserEmail = "";
 let currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
 let toastTimer = null;
@@ -397,11 +403,31 @@ function renderGuestsTable() {
     });
 }
 
+function updateWishesPaginationUI(totalItems, totalPages) {
+    if (!els.wishesPagination) return;
+    if (totalItems <= ADMIN_CONFIG.wishesPerPage) {
+        els.wishesPagination.style.display = "none";
+        return;
+    }
+    els.wishesPagination.style.display = "flex";
+    if (els.wishesPageInfo) {
+        els.wishesPageInfo.textContent = `Halaman ${currentWishesPage} dari ${totalPages} (${totalItems} ucapan)`;
+    }
+    if (els.btnWishesPrev) {
+        els.btnWishesPrev.disabled = currentWishesPage <= 1;
+    }
+    if (els.btnWishesNext) {
+        els.btnWishesNext.disabled = currentWishesPage >= totalPages;
+    }
+}
+
 function renderAdminWishes() {
     if (!els.adminWishesList) return;
     els.adminWishesList.innerHTML = "";
 
     if (!latestRsvp.length) {
+        currentWishesPage = 1;
+        updateWishesPaginationUI(0, 1);
         const emptyEl = document.createElement('p');
         emptyEl.style.color = "#68726c";
         emptyEl.style.fontSize = "0.85rem";
@@ -410,9 +436,19 @@ function renderAdminWishes() {
         return;
     }
 
+    const perPage = ADMIN_CONFIG.wishesPerPage;
+    const totalPages = Math.max(1, Math.ceil(latestRsvp.length / perPage));
+    if (currentWishesPage > totalPages) {
+        currentWishesPage = totalPages;
+    }
+
+    const startIdx = (currentWishesPage - 1) * perPage;
+    const pageItems = latestRsvp.slice(startIdx, startIdx + perPage);
+    updateWishesPaginationUI(latestRsvp.length, totalPages);
+
     const reactions = ["", "🤍", "🙏", "✨", "🥰", "🎉"];
 
-    latestRsvp.forEach(wish => {
+    pageItems.forEach(wish => {
         const isHidden = wish.hiddenOnSite === true;
         const card = document.createElement('div');
         card.className = `wish-mod-card${isHidden ? " is-hidden-wish" : ""}`;
@@ -546,6 +582,25 @@ function renderAdminWishes() {
         card.appendChild(wishText);
         card.appendChild(replyRow);
         els.adminWishesList.appendChild(card);
+    });
+}
+
+if (els.btnWishesPrev) {
+    els.btnWishesPrev.addEventListener('click', () => {
+        if (currentWishesPage > 1) {
+            currentWishesPage -= 1;
+            renderAdminWishes();
+        }
+    });
+}
+
+if (els.btnWishesNext) {
+    els.btnWishesNext.addEventListener('click', () => {
+        const totalPages = Math.max(1, Math.ceil(latestRsvp.length / ADMIN_CONFIG.wishesPerPage));
+        if (currentWishesPage < totalPages) {
+            currentWishesPage += 1;
+            renderAdminWishes();
+        }
     });
 }
 
@@ -779,6 +834,7 @@ auth.onAuthStateChanged(user => {
     } else {
         currentUserEmail = "";
         currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
+        currentWishesPage = 1;
         stopListeners();
         els.loginSection.style.display = "block";
         els.dashboardSection.style.display = "none";
