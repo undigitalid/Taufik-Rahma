@@ -611,13 +611,11 @@ function initLocalStorageFallback() {
 }
 
 // ============================================================================
-// 9. RENDERING SYSTEM (GUESTBOOK - MAX 5 PER PAGE WITH PREV/NEXT)
+// 9. RENDERING SYSTEM (GUESTBOOK - MAX 5 PER PAGE + LIAT LEBIH SEDIKIT)
 // ============================================================================
 function initWishesSlideControls() {
     if (!DOM.rsvp.list) return;
 
-    // Jika di HTML sudah ada tombol #btn-public-wishes-prev & #btn-public-wishes-next, pakai itu.
-    // Jika belum ada, buatkan kontrol slide tepat di bawah #wishes-list.
     if (!DOM.rsvp.btnPrev || !DOM.rsvp.btnNext) {
         const existingNav = document.getElementById('wishes-slide-nav');
         if (!existingNav && DOM.rsvp.list.parentNode) {
@@ -666,7 +664,14 @@ function initWishesSlideControls() {
     if (DOM.rsvp.btnNext) {
         DOM.rsvp.btnNext.addEventListener('click', () => {
             const totalPages = Math.max(1, Math.ceil(STATE.allWishes.length / CONFIG.wishes.perPage));
-            if (STATE.currentWishesPage < totalPages) {
+            if (STATE.currentWishesPage >= totalPages) {
+                // Sudah maksimal -> kembali ke awal (hanya 5 ucapan pertama)
+                STATE.currentWishesPage = 1;
+                renderWishes();
+                if (DOM.rsvp.container) {
+                    DOM.rsvp.container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            } else {
                 STATE.currentWishesPage += 1;
                 renderWishes();
             }
@@ -754,6 +759,7 @@ function renderWishes() {
 
     const navWrap = document.getElementById('wishes-slide-nav');
     const hasMultiplePages = totalPages > 1;
+    const isAtMaxPage = STATE.currentWishesPage >= totalPages;
 
     if (navWrap) {
         navWrap.style.display = hasMultiplePages ? 'flex' : 'none';
@@ -766,11 +772,11 @@ function renderWishes() {
         DOM.rsvp.btnPrev.style.opacity = STATE.currentWishesPage <= 1 ? '0.45' : '1';
     }
     if (DOM.rsvp.btnNext) {
-        DOM.rsvp.btnNext.disabled = STATE.currentWishesPage >= totalPages;
-        DOM.rsvp.btnNext.style.opacity = STATE.currentWishesPage >= totalPages ? '0.45' : '1';
+        DOM.rsvp.btnNext.disabled = false;
+        DOM.rsvp.btnNext.style.opacity = '1';
+        DOM.rsvp.btnNext.textContent = isAtMaxPage ? 'Lihat Lebih Sedikit' : 'Selanjutnya →';
         if (DOM.rsvp.btnNext === DOM.rsvp.btnLoadMore) {
             DOM.rsvp.btnNext.style.display = hasMultiplePages ? 'inline-block' : 'none';
-            DOM.rsvp.btnNext.textContent = 'Selanjutnya →';
         }
     }
 }
