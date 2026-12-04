@@ -64,9 +64,10 @@ const DOM = {
         container: document.getElementById('wishes-container'),
         list: document.getElementById('wishes-list'),
         btnLoadMore: document.getElementById('btn-load-more'),
-        btnPrev: document.getElementById('btn-public-wishes-prev'),
-        btnNext: document.getElementById('btn-public-wishes-next'),
-        pageInfo: document.getElementById('public-wishes-page-info')
+        navWrap: null,
+        btnPrev: null,
+        btnNext: null,
+        pageInfo: null
     },
     toast: {
         container: document.getElementById('custom-toast'),
@@ -611,48 +612,56 @@ function initLocalStorageFallback() {
 }
 
 // ============================================================================
-// 9. RENDERING SYSTEM (GUESTBOOK - MAX 5 PER PAGE + LIAT LEBIH SEDIKIT)
+// 9. RENDERING SYSTEM (GUESTBOOK - MAX 5 PER PAGE + LIAT LEBIH BANYAK / SEDIKIT)
 // ============================================================================
 function initWishesSlideControls() {
     if (!DOM.rsvp.list) return;
 
-    if (!DOM.rsvp.btnPrev || !DOM.rsvp.btnNext) {
-        const existingNav = document.getElementById('wishes-slide-nav');
-        if (!existingNav && DOM.rsvp.list.parentNode) {
-            const navWrap = document.createElement('div');
-            navWrap.id = 'wishes-slide-nav';
-            navWrap.style.cssText = 'display:none; justify-content:center; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap;';
+    // Sembunyikan tombol statis lama jika ada agar tidak bentrok dengan kontrol halaman
+    if (DOM.rsvp.btnLoadMore) {
+        DOM.rsvp.btnLoadMore.style.display = 'none';
+    }
 
-            const prevBtn = document.createElement('button');
-            prevBtn.type = 'button';
-            prevBtn.id = 'btn-wishes-prev';
-            prevBtn.textContent = '← Sebelumnya';
-            prevBtn.style.cssText = 'padding:8px 14px; border-radius:20px; border:1px solid var(--bg-dark); background:#fff; color:var(--bg-dark); font-size:0.78rem; font-weight:600; cursor:pointer;';
+    let navWrap = document.getElementById('wishes-slide-nav');
+    if (!navWrap) {
+        navWrap = document.createElement('div');
+        navWrap.id = 'wishes-slide-nav';
+        navWrap.style.cssText = 'display:none; justify-content:center; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;';
 
-            const infoSpan = document.createElement('span');
-            infoSpan.id = 'wishes-slide-info';
-            infoSpan.style.cssText = 'font-size:0.78rem; color:var(--text-dark); width:auto;';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.id = 'btn-wishes-prev';
+        prevBtn.textContent = '← Sebelumnya';
+        prevBtn.style.cssText = 'padding:8px 14px; border-radius:20px; border:1px solid var(--bg-dark); background:#fff; color:var(--bg-dark); font-size:0.78rem; font-weight:600; cursor:pointer;';
 
-            const nextBtn = DOM.rsvp.btnLoadMore || document.createElement('button');
-            if (!DOM.rsvp.btnLoadMore) {
-                nextBtn.type = 'button';
-                nextBtn.id = 'btn-wishes-next';
-                nextBtn.style.cssText = 'padding:8px 14px; border-radius:20px; border:1px solid var(--bg-dark); background:var(--bg-dark); color:#fff; font-size:0.78rem; font-weight:600; cursor:pointer;';
-            }
-            nextBtn.textContent = 'Selanjutnya →';
+        const infoSpan = document.createElement('span');
+        infoSpan.id = 'wishes-slide-info';
+        infoSpan.style.cssText = 'font-size:0.78rem; color:var(--text-dark); width:auto;';
 
-            navWrap.appendChild(prevBtn);
-            navWrap.appendChild(infoSpan);
-            if (!DOM.rsvp.btnLoadMore) navWrap.appendChild(nextBtn);
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.id = 'btn-wishes-more-less';
+        nextBtn.textContent = 'Lihat Lebih Banyak';
+        nextBtn.style.cssText = 'padding:8px 16px; border-radius:20px; border:1px solid var(--bg-dark); background:var(--bg-dark); color:#fff; font-size:0.78rem; font-weight:600; cursor:pointer;';
 
+        navWrap.appendChild(prevBtn);
+        navWrap.appendChild(infoSpan);
+        navWrap.appendChild(nextBtn);
+
+        if (DOM.rsvp.container) {
+            DOM.rsvp.container.appendChild(navWrap);
+        } else if (DOM.rsvp.list.parentNode) {
             DOM.rsvp.list.insertAdjacentElement('afterend', navWrap);
-            DOM.rsvp.btnPrev = prevBtn;
-            DOM.rsvp.btnNext = nextBtn;
-            DOM.rsvp.pageInfo = infoSpan;
         }
     }
 
-    if (DOM.rsvp.btnPrev) {
+    DOM.rsvp.navWrap = navWrap;
+    DOM.rsvp.btnPrev = document.getElementById('btn-wishes-prev');
+    DOM.rsvp.btnNext = document.getElementById('btn-wishes-more-less');
+    DOM.rsvp.pageInfo = document.getElementById('wishes-slide-info');
+
+    if (DOM.rsvp.btnPrev && !DOM.rsvp.btnPrev.dataset.bound) {
+        DOM.rsvp.btnPrev.dataset.bound = '1';
         DOM.rsvp.btnPrev.addEventListener('click', () => {
             if (STATE.currentWishesPage > 1) {
                 STATE.currentWishesPage -= 1;
@@ -661,11 +670,12 @@ function initWishesSlideControls() {
         });
     }
 
-    if (DOM.rsvp.btnNext) {
+    if (DOM.rsvp.btnNext && !DOM.rsvp.btnNext.dataset.bound) {
+        DOM.rsvp.btnNext.dataset.bound = '1';
         DOM.rsvp.btnNext.addEventListener('click', () => {
             const totalPages = Math.max(1, Math.ceil(STATE.allWishes.length / CONFIG.wishes.perPage));
             if (STATE.currentWishesPage >= totalPages) {
-                // Sudah maksimal -> kembali ke awal (hanya 5 ucapan pertama)
+                // Sudah sampai batas maksimal -> kembali ke awal (5 ucapan pertama)
                 STATE.currentWishesPage = 1;
                 renderWishes();
                 if (DOM.rsvp.container) {
@@ -680,6 +690,7 @@ function initWishesSlideControls() {
 }
 
 function renderWishes() {
+    initWishesSlideControls();
     if (!DOM.rsvp.list) return;
 
     const totalItems = STATE.allWishes.length;
@@ -690,9 +701,7 @@ function renderWishes() {
 
     if (!totalItems) {
         STATE.currentWishesPage = 1;
-        const navWrap = document.getElementById('wishes-slide-nav');
-        if (navWrap) navWrap.style.display = 'none';
-        if (DOM.rsvp.btnLoadMore) DOM.rsvp.btnLoadMore.style.display = 'none';
+        if (DOM.rsvp.navWrap) DOM.rsvp.navWrap.style.display = 'none';
         return;
     }
 
@@ -757,12 +766,11 @@ function renderWishes() {
         DOM.rsvp.list.appendChild(itemEl);
     });
 
-    const navWrap = document.getElementById('wishes-slide-nav');
     const hasMultiplePages = totalPages > 1;
     const isAtMaxPage = STATE.currentWishesPage >= totalPages;
 
-    if (navWrap) {
-        navWrap.style.display = hasMultiplePages ? 'flex' : 'none';
+    if (DOM.rsvp.navWrap) {
+        DOM.rsvp.navWrap.style.display = hasMultiplePages ? 'flex' : 'none';
     }
     if (DOM.rsvp.pageInfo) {
         DOM.rsvp.pageInfo.textContent = `Halaman ${STATE.currentWishesPage} dari ${totalPages}`;
@@ -774,10 +782,7 @@ function renderWishes() {
     if (DOM.rsvp.btnNext) {
         DOM.rsvp.btnNext.disabled = false;
         DOM.rsvp.btnNext.style.opacity = '1';
-        DOM.rsvp.btnNext.textContent = isAtMaxPage ? 'Lihat Lebih Sedikit' : 'Selanjutnya →';
-        if (DOM.rsvp.btnNext === DOM.rsvp.btnLoadMore) {
-            DOM.rsvp.btnNext.style.display = hasMultiplePages ? 'inline-block' : 'none';
-        }
+        DOM.rsvp.btnNext.textContent = isAtMaxPage ? 'Lihat Lebih Sedikit' : 'Lihat Lebih Banyak';
     }
 }
 
