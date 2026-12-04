@@ -256,7 +256,7 @@
         }
         .toggle-line label { margin: 0; cursor: pointer; }
 
-        /* Wish Moderation Card */
+        /* Wish Moderation Card & Pagination */
         .wish-mod-card {
             border: 1px solid var(--border);
             border-radius: 14px;
@@ -286,6 +286,21 @@
             gap: 10px;
             flex-wrap: wrap;
             align-items: center;
+        }
+        .wishes-pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .wishes-page-info {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 500;
         }
 
         /* Modal & Toast */
@@ -485,9 +500,15 @@
                 <div id="admin-wishes-list" style="display: grid; gap: 14px;">
                     <p style="color: var(--muted); font-size: 0.85rem;">Memuat ucapan tamu...</p>
                 </div>
+
+                <div id="wishes-pagination" class="wishes-pagination" style="display: none;">
+                    <button type="button" id="btn-wishes-prev" class="btn-secondary btn-sm">← Sebelumnya</button>
+                    <span id="wishes-page-info" class="wishes-page-info">Halaman 1 dari 1</span>
+                    <button type="button" id="btn-wishes-next" class="btn-secondary btn-sm">Selanjutnya →</button>
+                </div>
             </section>
 
-            <!-- 5. LOG SALIN REKENING & PENGATURAN AKSES (KHUSUS ADMIN UTAMA / YANG DIIZINKAN) -->
+            <!-- 5. LOG SALIN REKENING & PENGATURAN AKSES -->
             <section id="audit-section" class="card" style="display: none;">
                 <h2>Log Klik Salin Rekening / Alamat</h2>
                 <p class="helper-note">
