@@ -2,6 +2,7 @@ const ADMIN_CONFIG = {
     inviteBaseUrl: "https://taufikrahma.my.id/",
     shortCodeMaxLength: 4,
     wishesPerPage: 2,
+    guestScrollThreshold: 5,
     // Disamarkan dengan Base64 agar tidak langsung terbaca teks polos di repo publik
     _u: "YWh0YXN0ZXJpekBnbWFpbC5jb20=",
     _cAudit: "Z2lmdF9jb3B5X2xvZ3M=",
@@ -64,6 +65,7 @@ const els = {
     btnCopyPreviewLink: document.getElementById('btn-copy-preview-link'),
     btnOpenPreviewLink: document.getElementById('btn-open-preview-link'),
 
+    guestsTableWrap: document.getElementById('guests-table-wrap'),
     guestsBody: document.getElementById('guests-table-body'),
     copyLogsBody: document.getElementById('copy-logs-body'),
     adminWishesList: document.getElementById('admin-wishes-list'),
@@ -301,15 +303,20 @@ function renderGuestsTable() {
     els.guestsBody.innerHTML = "";
 
     if (!latestGuests.length) {
+        if (els.guestsTableWrap) els.guestsTableWrap.classList.remove("has-scroll");
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 5;
+        td.colSpan = 6;
         td.style.textAlign = "center";
         td.style.color = "#68726c";
         td.textContent = "Belum ada tamu terdaftar.";
         tr.appendChild(td);
         els.guestsBody.appendChild(tr);
         return;
+    }
+
+    if (els.guestsTableWrap) {
+        els.guestsTableWrap.classList.toggle("has-scroll", latestGuests.length > ADMIN_CONFIG.guestScrollThreshold);
     }
 
     const rsvpByCode = new Map();
@@ -319,9 +326,14 @@ function renderGuestsTable() {
         }
     });
 
-    latestGuests.forEach(guest => {
+    latestGuests.forEach((guest, index) => {
         const status = rsvpByCode.get(guest.code) || guest.rsvpStatus || "Menunggu";
         const tr = document.createElement('tr');
+
+        const tdNo = document.createElement('td');
+        tdNo.textContent = String(index + 1);
+        tdNo.style.fontWeight = "600";
+        tdNo.style.color = "#68726c";
 
         const tdName = document.createElement('td');
         tdName.textContent = guest.name || "-";
@@ -394,6 +406,7 @@ function renderGuestsTable() {
         rowDiv.appendChild(btnDelete);
         tdActions.appendChild(rowDiv);
 
+        tr.appendChild(tdNo);
         tr.appendChild(tdName);
         tr.appendChild(tdCat);
         tr.appendChild(tdCode);
