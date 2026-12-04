@@ -184,8 +184,20 @@
 
         .table-wrap {
             overflow-x: auto;
+            overflow-y: visible;
             -webkit-overflow-scrolling: touch;
             margin-top: 8px;
+        }
+        .table-wrap.has-scroll {
+            max-height: 330px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+        .table-wrap.has-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
         }
         table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
         th, td {
@@ -473,10 +485,11 @@
                 <p class="helper-note warn-note">
                     Klik <strong>Salin Link</strong> untuk menyalin tautan khusus tamu (pastikan link sesuai dengan tamu sebelum dikirim), atau <strong>Hapus</strong> jika ada data yang salah — <strong>hati-hati dalam melakukan penghapusan karena data yang dihapus sepenuhnya tidak bisa dikembalikan</strong>.
                 </p>
-                <div class="table-wrap">
+                <div class="table-wrap" id="guests-table-wrap">
                     <table>
                         <thead>
                             <tr>
+                                <th>No</th>
                                 <th>Nama Tamu</th>
                                 <th>Kategori</th>
                                 <th>Kode</th>
@@ -485,7 +498,7 @@
                             </tr>
                         </thead>
                         <tbody id="guests-table-body">
-                            <tr><td colspan="5" style="text-align: center; color: var(--muted);">Memuat data tamu...</td></tr>
+                            <tr><td colspan="6" style="text-align: center; color: var(--muted);">Memuat data tamu...</td></tr>
                         </tbody>
                     </table>
                 </div>
