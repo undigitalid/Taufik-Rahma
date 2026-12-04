@@ -1,10 +1,14 @@
 const ADMIN_CONFIG = {
     inviteBaseUrl: "https://taufikrahma.my.id/",
     shortCodeMaxLength: 4,
+    // Disamarkan dengan Base64 agar tidak langsung terbaca teks polos di repo publik
+    _u: "YWh0YXN0ZXJpekBnbWFpbC5jb20=",
+    _cAudit: "Z2lmdF9jb3B5X2xvZ3M=",
+    _cPolicy: "c3lzdGVtX3BvbGljaWVz",
+    _dPolicy: "YXVkaXRfdmlld19ydWxl",
     collections: {
         guests: "guests",
-        rsvp: "rsvp_tamu",
-        copyLogs: "gift_copy_logs"
+        rsvp: "rsvp_tamu"
     },
     firebase: {
         apiKey: "AIzaSyDe3cTG3Dtu3-068pP_4bztkMiCkxD5xgw",
@@ -15,6 +19,19 @@ const ADMIN_CONFIG = {
         appId: "1:164240300823:web:f7d6e7bf97b57259aa3552"
     }
 };
+
+function _dec(b64) {
+    try {
+        return atob(b64);
+    } catch {
+        return "";
+    }
+}
+
+const PRIMARY_ADMIN_EMAIL = _dec(ADMIN_CONFIG._u).toLowerCase();
+const AUDIT_COLLECTION = _dec(ADMIN_CONFIG._cAudit);
+const POLICY_COLLECTION = _dec(ADMIN_CONFIG._cPolicy);
+const POLICY_DOC_ID = _dec(ADMIN_CONFIG._dPolicy);
 
 if (!firebase.apps.length) {
     firebase.initializeApp(ADMIN_CONFIG.firebase);
@@ -33,19 +50,36 @@ const els = {
     loginEmail: document.getElementById('admin-email'),
     loginPassword: document.getElementById('admin-password'),
     loginError: document.getElementById('login-error'),
+
     addGuestForm: document.getElementById('add-guest-form'),
     newName: document.getElementById('new-guest-name'),
     newCategory: document.getElementById('new-guest-category'),
     newCode: document.getElementById('new-guest-code'),
     btnRandomCode: document.getElementById('btn-random-code'),
     guestFormStatus: document.getElementById('guest-form-status'),
+    previewBox: document.getElementById('generated-link-box'),
+    previewGuestLabel: document.getElementById('preview-guest-label'),
+    previewLinkUrl: document.getElementById('preview-link-url'),
+    btnCopyPreviewLink: document.getElementById('btn-copy-preview-link'),
+    btnOpenPreviewLink: document.getElementById('btn-open-preview-link'),
+
     guestsBody: document.getElementById('guests-table-body'),
     copyLogsBody: document.getElementById('copy-logs-body'),
     adminWishesList: document.getElementById('admin-wishes-list'),
+
     statTotalGuests: document.getElementById('stat-total-guests'),
     statHadir: document.getElementById('stat-hadir'),
     statAbsen: document.getElementById('stat-absen'),
+    statAuditCard: document.getElementById('stat-audit-card'),
     statCopyCount: document.getElementById('stat-copy-count'),
+
+    auditSection: document.getElementById('audit-section'),
+    ownerAccessPanel: document.getElementById('owner-access-panel'),
+    toggleAllowOtherAdmins: document.getElementById('toggle-allow-other-admins'),
+    allowedViewerEmails: document.getElementById('allowed-viewer-emails'),
+    btnSaveAccess: document.getElementById('btn-save-access'),
+    accessSaveStatus: document.getElementById('access-save-status'),
+
     modal: {
         backdrop: document.getElementById('confirm-modal'),
         title: document.getElementById('confirm-modal-title'),
@@ -59,8 +93,12 @@ const els = {
 let unsubGuests = null;
 let unsubRsvp = null;
 let unsubLogs = null;
+let unsubPolicy = null;
+
 let latestGuests = [];
 let latestRsvp = [];
+let currentUserEmail = "";
+let currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
 let toastTimer = null;
 let pendingConfirmAction = null;
 
@@ -113,7 +151,54 @@ els.modal.btnConfirm.addEventListener('click', async () => {
     }
 });
 
-// Kode otomatis & acak maksimal 4 karakter
+function isPrimaryAdmin(email) {
+    return Boolean(email) && email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+}
+
+function canViewAudit(email, policy) {
+    if (!email) return false;
+    const norm = email.toLowerCase();
+    if (norm === PRIMARY_ADMIN_EMAIL) return true;
+    if (policy && policy.allowAllAdmins) return true;
+    if (policy && Array.isArray(policy.allowedEmails)) {
+        return policy.allowedEmails.includes(norm);
+    }
+    return false;
+}
+
+function applyAuditVisibility() {
+    const primary = isPrimaryAdmin(currentUserEmail);
+    const allowed = canViewAudit(currentUserEmail, currentPolicy);
+
+    if (els.statAuditCard) {
+        els.statAuditCard.style.display = allowed ? "block" : "none";
+    }
+    if (els.auditSection) {
+        els.auditSection.style.display = allowed ? "block" : "none";
+    }
+    if (els.ownerAccessPanel) {
+        els.ownerAccessPanel.classList.toggle("show", primary);
+    }
+
+    if (allowed && !unsubLogs && AUDIT_COLLECTION) {
+        unsubLogs = db.collection(AUDIT_COLLECTION)
+            .orderBy("copiedAt", "desc")
+            .limit(100)
+            .onSnapshot(snap => {
+                const logs = [];
+                snap.forEach(doc => logs.push(doc.data()));
+                renderCopyLogs(logs);
+            }, err => {
+                if (err && err.code !== "permission-denied") {
+                    console.error("Error audit listener:", err);
+                }
+            });
+    } else if (!allowed && typeof unsubLogs === "function") {
+        unsubLogs();
+        unsubLogs = null;
+    }
+}
+
 function generateShortCode(length = ADMIN_CONFIG.shortCodeMaxLength) {
     const safeLen = Math.min(Math.max(length, 1), ADMIN_CONFIG.shortCodeMaxLength);
     const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -142,6 +227,26 @@ function buildInviteLink(code) {
 function setFormStatus(msg, isError = false) {
     els.guestFormStatus.textContent = msg;
     els.guestFormStatus.classList.toggle('msg-error', isError);
+}
+
+function showLinkPreview(guestName, code, link) {
+    if (!els.previewBox) return;
+    els.previewGuestLabel.textContent = `${guestName} (${code})`;
+    els.previewLinkUrl.textContent = link;
+    if (els.btnOpenPreviewLink) {
+        els.btnOpenPreviewLink.href = link;
+    }
+    if (els.btnCopyPreviewLink) {
+        els.btnCopyPreviewLink.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(link);
+                showToast(`Link untuk "${guestName}" disalin.`);
+            } catch {
+                showToast("Gagal menyalin link otomatis.", true);
+            }
+        };
+    }
+    els.previewBox.classList.add("show");
 }
 
 function formatTimestamp(ts) {
@@ -194,7 +299,7 @@ function renderGuestsTable() {
         const td = document.createElement('td');
         td.colSpan = 5;
         td.style.textAlign = "center";
-        td.style.color = "#6c7570";
+        td.style.color = "#68726c";
         td.textContent = "Belum ada tamu terdaftar.";
         tr.appendChild(td);
         els.guestsBody.appendChild(tr);
@@ -249,9 +354,10 @@ function renderGuestsTable() {
         btnCopy.textContent = "Salin Link";
         btnCopy.addEventListener('click', () => {
             const link = buildInviteLink(guest.code);
+            showLinkPreview(guest.name || "Tamu", guest.code, link);
             navigator.clipboard.writeText(link).then(() => {
                 btnCopy.textContent = "Tersalin";
-                showToast(`Link undangan ${guest.name} disalin.`);
+                showToast(`Link undangan ${guest.name} disalin. Periksa sebelum kirim.`);
                 setTimeout(() => { btnCopy.textContent = "Salin Link"; }, 1800);
             });
         });
@@ -265,7 +371,7 @@ function renderGuestsTable() {
                 title: "Hapus Data Tamu",
                 leadText: "Tamu",
                 targetLabel: `"${guest.name}" (${guest.code})`,
-                detailText: "akan dihapus dari daftar undangan. Lanjutkan?",
+                detailText: "akan dihapus sepenuhnya dan tidak bisa dikembalikan. Lanjutkan?",
                 onConfirm: async () => {
                     try {
                         await db.collection(ADMIN_CONFIG.collections.guests).doc(guest.code).delete();
@@ -297,7 +403,7 @@ function renderAdminWishes() {
 
     if (!latestRsvp.length) {
         const emptyEl = document.createElement('p');
-        emptyEl.style.color = "#6c7570";
+        emptyEl.style.color = "#68726c";
         emptyEl.style.fontSize = "0.85rem";
         emptyEl.textContent = "Belum ada ucapan tamu masuk.";
         els.adminWishesList.appendChild(emptyEl);
@@ -338,8 +444,6 @@ function renderAdminWishes() {
         const btnEye = document.createElement('button');
         btnEye.type = "button";
         btnEye.className = "btn-secondary btn-sm";
-        btnEye.title = isHidden ? "Tampilkan di website" : "Sembunyikan dari website";
-        btnEye.setAttribute("aria-label", isHidden ? "Tampilkan ucapan di website" : "Sembunyikan ucapan dari website");
         btnEye.textContent = isHidden ? "🙈 Tersembunyi" : "👁️ Tampil";
         btnEye.addEventListener('click', async () => {
             btnEye.disabled = true;
@@ -365,7 +469,7 @@ function renderAdminWishes() {
                 title: "Hapus Ucapan Permanen",
                 leadText: "Ucapan dari",
                 targetLabel: `"${wish.nama || "Tamu Undangan"}"`,
-                detailText: "akan dihapus permanen dari Firestore. Lanjutkan?",
+                detailText: "akan dihapus sepenuhnya dan tidak bisa dikembalikan. Lanjutkan?",
                 onConfirm: async () => {
                     try {
                         await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wish.id).delete();
@@ -393,7 +497,7 @@ function renderAdminWishes() {
 
         const selectEmoji = document.createElement('select');
         selectEmoji.style.width = "auto";
-        selectEmoji.style.minWidth = "130px";
+        selectEmoji.style.minWidth = "135px";
         reactions.forEach(emoji => {
             const opt = document.createElement('option');
             opt.value = emoji;
@@ -446,15 +550,18 @@ function renderAdminWishes() {
 }
 
 function renderCopyLogs(logs) {
+    if (!els.copyLogsBody) return;
     els.copyLogsBody.innerHTML = "";
-    els.statCopyCount.textContent = String(logs.length);
+    if (els.statCopyCount) {
+        els.statCopyCount.textContent = String(logs.length);
+    }
 
     if (!logs.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 4;
         td.style.textAlign = "center";
-        td.style.color = "#6c7570";
+        td.style.color = "#68726c";
         td.textContent = "Belum ada aktivitas salin rekening.";
         tr.appendChild(td);
         els.copyLogsBody.appendChild(tr);
@@ -513,23 +620,83 @@ function startListeners() {
             recalculateStats();
         }, err => console.error("Error rsvp listener:", err));
 
-    unsubLogs = db.collection(ADMIN_CONFIG.collections.copyLogs)
-        .orderBy("copiedAt", "desc")
-        .limit(100)
-        .onSnapshot(snap => {
-            const logs = [];
-            snap.forEach(doc => logs.push(doc.data()));
-            renderCopyLogs(logs);
-        }, err => console.error("Error copy logs listener:", err));
+    if (POLICY_COLLECTION && POLICY_DOC_ID) {
+        unsubPolicy = db.collection(POLICY_COLLECTION).doc(POLICY_DOC_ID)
+            .onSnapshot(doc => {
+                const data = doc.exists ? doc.data() : {};
+                currentPolicy = {
+                    allowAllAdmins: Boolean(data.allowAllAdmins),
+                    allowedEmails: Array.isArray(data.allowedEmails)
+                        ? data.allowedEmails.map(e => String(e).trim().toLowerCase()).filter(Boolean)
+                        : []
+                };
+                if (els.toggleAllowOtherAdmins) {
+                    els.toggleAllowOtherAdmins.checked = currentPolicy.allowAllAdmins;
+                }
+                if (els.allowedViewerEmails) {
+                    els.allowedViewerEmails.value = currentPolicy.allowedEmails.join(", ");
+                }
+                applyAuditVisibility();
+            }, err => {
+                if (err && err.code !== "permission-denied") {
+                    console.error("Error policy listener:", err);
+                }
+                applyAuditVisibility();
+            });
+    } else {
+        applyAuditVisibility();
+    }
 }
 
 function stopListeners() {
     if (typeof unsubGuests === "function") unsubGuests();
     if (typeof unsubRsvp === "function") unsubRsvp();
     if (typeof unsubLogs === "function") unsubLogs();
+    if (typeof unsubPolicy === "function") unsubPolicy();
     unsubGuests = null;
     unsubRsvp = null;
     unsubLogs = null;
+    unsubPolicy = null;
+}
+
+if (els.btnSaveAccess) {
+    els.btnSaveAccess.addEventListener('click', async () => {
+        if (!isPrimaryAdmin(currentUserEmail)) return;
+        const allowAllAdmins = Boolean(els.toggleAllowOtherAdmins && els.toggleAllowOtherAdmins.checked);
+        const rawEmails = els.allowedViewerEmails ? els.allowedViewerEmails.value : "";
+        const allowedEmails = rawEmails
+            .split(",")
+            .map(item => item.trim().toLowerCase())
+            .filter(item => item && item.includes("@") && item !== PRIMARY_ADMIN_EMAIL);
+
+        els.btnSaveAccess.disabled = true;
+        if (els.accessSaveStatus) {
+            els.accessSaveStatus.textContent = "";
+            els.accessSaveStatus.classList.remove("msg-error");
+        }
+
+        try {
+            await db.collection(POLICY_COLLECTION).doc(POLICY_DOC_ID).set({
+                allowAllAdmins,
+                allowedEmails,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+
+            if (els.accessSaveStatus) {
+                els.accessSaveStatus.textContent = "Pengaturan akses berhasil disimpan.";
+            }
+            showToast("Pengaturan hak akses tersimpan.");
+        } catch (err) {
+            console.error(err);
+            if (els.accessSaveStatus) {
+                els.accessSaveStatus.textContent = "Gagal menyimpan pengaturan akses.";
+                els.accessSaveStatus.classList.add("msg-error");
+            }
+            showToast("Gagal menyimpan pengaturan akses.", true);
+        } finally {
+            els.btnSaveAccess.disabled = false;
+        }
+    });
 }
 
 els.newCode.addEventListener('input', () => {
@@ -564,12 +731,14 @@ els.addGuestForm.addEventListener('submit', async (e) => {
         }, { merge: true });
 
         const link = buildInviteLink(code);
+        showLinkPreview(name, code, link);
+
         try {
             await navigator.clipboard.writeText(link);
-            setFormStatus(`Tamu "${name}" disimpan (kode ${code}). Link tersalin: ${link}`);
-            showToast(`Link tamu "${name}" disalin ke clipboard.`);
+            setFormStatus(`Tamu "${name}" tersimpan (kode ${code}). Periksa link di bawah lalu bagikan.`);
+            showToast(`Link "${name}" disalin. Periksa sebelum dikirim.`);
         } catch {
-            setFormStatus(`Tamu "${name}" disimpan (kode ${code}). Link: ${link}`);
+            setFormStatus(`Tamu "${name}" tersimpan (kode ${code}). Periksa link di bawah lalu bagikan.`);
         }
 
         els.newName.value = "";
@@ -601,12 +770,15 @@ els.btnLogout.addEventListener('click', async () => {
 
 auth.onAuthStateChanged(user => {
     if (user) {
+        currentUserEmail = (user.email || "").toLowerCase();
         els.loginSection.style.display = "none";
-        els.dashboardSection.style.display = "block";
+        els.dashboardSection.style.display = "flex";
         els.sessionBar.style.display = "flex";
         els.emailLabel.textContent = user.email || "Admin";
         startListeners();
     } else {
+        currentUserEmail = "";
+        currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
         stopListeners();
         els.loginSection.style.display = "block";
         els.dashboardSection.style.display = "none";
