@@ -10,18 +10,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #f5f6f4;
+            --bg: #f4f5f2;
             --surface: #ffffff;
             --primary: #3a473d;
             --accent: #6a7b6d;
             --text: #2c332e;
-            --muted: #6c7570;
+            --muted: #68726c;
             --border: #dce2dc;
             --ok-bg: #eaf5eb;
             --ok-text: #2e7d32;
             --no-bg: #fdeaea;
             --no-text: #c62828;
-            --wait-bg: #f3f4f2;
+            --wait-bg: #f2f4f2;
             --wait-text: #555e58;
         }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,69 +29,78 @@
             font-family: 'Montserrat', sans-serif;
             background: var(--bg);
             color: var(--text);
-            padding: 20px 16px 72px;
-            line-height: 1.5;
+            padding: 28px 18px 88px;
+            line-height: 1.65;
         }
-        .container { max-width: 1040px; margin: 0 auto; }
+        .container { max-width: 1020px; margin: 0 auto; }
         header {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 20px;
-            padding-bottom: 14px;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
             border-bottom: 1px solid var(--border);
         }
         h1, h2 { font-family: 'Cormorant Garamond', serif; color: var(--primary); }
-        h1 { font-size: 1.9rem; line-height: 1.15; }
-        h2 { font-size: 1.4rem; margin-bottom: 8px; line-height: 1.2; }
+        h1 { font-size: 1.85rem; line-height: 1.2; }
+        h2 { font-size: 1.38rem; margin-bottom: 10px; line-height: 1.25; }
+
+        #dashboard-section {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
         .card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 18px;
-            margin-bottom: 16px;
-            box-shadow: 0 6px 20px rgba(58, 71, 61, 0.05);
-        }
-        .quick-link-card {
-            border-top: 4px solid var(--primary);
-            box-shadow: 0 10px 26px rgba(58, 71, 61, 0.09);
+            border-radius: 16px;
+            padding: 24px 22px;
+            box-shadow: 0 8px 24px rgba(58, 71, 61, 0.05);
         }
         .helper-note {
-            background: #f4f7f4;
+            background: #f5f7f5;
             border-left: 3px solid var(--accent);
-            border-radius: 8px;
-            padding: 10px 12px;
-            font-size: 0.78rem;
+            border-radius: 10px;
+            padding: 13px 15px;
+            font-size: 0.8rem;
             color: var(--muted);
-            margin-bottom: 14px;
+            margin-bottom: 18px;
+            line-height: 1.65;
         }
-        .login-card { max-width: 420px; margin: 36px auto; }
+        .warn-note {
+            background: #fdf4f4;
+            border-left: 3px solid var(--no-text);
+            color: #6b2727;
+        }
+
+        .login-card { max-width: 420px; margin: 44px auto; }
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
         }
         label {
             display: block;
             font-size: 0.78rem;
             font-weight: 600;
-            margin-bottom: 5px;
+            margin-bottom: 7px;
             color: var(--text);
         }
         .field-hint {
             display: block;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             color: var(--muted);
-            margin-top: 4px;
+            margin-top: 6px;
         }
         input, select {
             width: 100%;
-            padding: 10px 12px;
+            padding: 11px 13px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             font-family: inherit;
             font-size: 0.88rem;
             background: #fff;
@@ -102,10 +111,11 @@
             border-color: var(--accent);
             box-shadow: 0 0 0 3px rgba(106, 123, 109, 0.16);
         }
+
         button {
             padding: 10px 16px;
             border: none;
-            border-radius: 8px;
+            border-radius: 9px;
             font-family: inherit;
             font-size: 0.82rem;
             font-weight: 600;
@@ -120,78 +130,165 @@
         .btn-secondary { background: #e8ece8; color: var(--primary); }
         .btn-danger { background: var(--no-bg); color: var(--no-text); }
         .btn-danger-solid { background: var(--no-text); color: #fff; }
-        .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
-        #dashboard-section {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
+        .btn-sm { padding: 7px 11px; font-size: 0.75rem; }
+
+        /* Kotak Angka Ringkas di Paling Atas */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px;
         }
         .stat-box {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 14px 16px;
+            box-shadow: 0 4px 14px rgba(58, 71, 61, 0.04);
         }
-        .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
-        .table-wrap { overflow-x: auto; }
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.4;
+        }
+        .stat-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 6px;
+            line-height: 1.1;
+        }
+
+        .link-preview-box {
+            margin-top: 16px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: #f7f9f7;
+            border: 1px dashed var(--accent);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .link-preview-box.show { display: flex; }
+        .link-preview-url {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: var(--primary);
+            word-break: break-all;
+            background: #fff;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 8px;
+        }
         table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-        th { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); background: #fafbfa; }
+        th, td {
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+        th {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--muted);
+            background: #fafbfa;
+            white-space: nowrap;
+        }
         .badge {
             display: inline-block;
-            padding: 3px 9px;
+            padding: 4px 10px;
             border-radius: 999px;
             font-size: 0.72rem;
             font-weight: 600;
+            white-space: nowrap;
         }
         .badge-hadir { background: var(--ok-bg); color: var(--ok-text); }
         .badge-absen { background: var(--no-bg); color: var(--no-text); }
         .badge-menunggu { background: var(--wait-bg); color: var(--wait-text); }
-        .msg-status { margin-top: 10px; font-size: 0.82rem; min-height: 20px; color: var(--ok-text); word-break: break-word; }
+
+        .msg-status {
+            margin-top: 14px;
+            font-size: 0.82rem;
+            min-height: 20px;
+            color: var(--ok-text);
+            word-break: break-word;
+        }
         .msg-error { color: var(--no-text); }
-        .actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .code-pill { font-family: monospace; background: #f0f2f0; padding: 2px 7px; border-radius: 5px; font-size: 0.78rem; }
+        .actions-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .code-pill {
+            font-family: monospace;
+            background: #f0f2f0;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+
+        /* Panel Pengaturan Akses Khusus Admin Utama */
+        .access-control-box {
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: 12px;
+            background: #f8faf8;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .access-control-box.show { display: block; }
+        .toggle-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0 14px;
+        }
+        .toggle-line input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        .toggle-line label { margin: 0; cursor: pointer; }
 
         /* Wish Moderation Card */
         .wish-mod-card {
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px;
+            border-radius: 14px;
+            padding: 16px;
             background: #fff;
-            transition: border-color 0.2s, opacity 0.2s;
         }
         .wish-mod-card.is-hidden-wish {
             background: #f8faf8;
             border-style: dashed;
-            opacity: 0.78;
+            opacity: 0.8;
         }
         .wish-mod-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
         .wish-mod-text {
             font-size: 0.86rem;
             color: var(--text);
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
         .wish-reply-row {
             display: flex;
-            gap: 8px;
+            gap: 10px;
             flex-wrap: wrap;
             align-items: center;
         }
 
-        /* Custom Confirm Modal */
+        /* Modal & Toast */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -203,45 +300,31 @@
             padding: 16px;
             z-index: 2000;
         }
-        .modal-backdrop.is-open {
-            display: flex;
-            animation: fadeModal 0.2s ease;
-        }
+        .modal-backdrop.is-open { display: flex; }
         .modal-box {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 16px;
             max-width: 420px;
             width: 100%;
-            padding: 22px;
+            padding: 24px;
             box-shadow: 0 20px 45px rgba(28, 35, 30, 0.22);
         }
         .modal-title {
             font-family: 'Cormorant Garamond', serif;
             font-size: 1.5rem;
             color: var(--primary);
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
         .modal-desc {
             font-size: 0.84rem;
             color: var(--muted);
-            margin-bottom: 18px;
+            margin-bottom: 20px;
+            line-height: 1.6;
         }
-        .modal-highlight {
-            font-weight: 600;
-            color: var(--text);
-        }
-        .modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-        }
-        @keyframes fadeModal {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        .modal-highlight { font-weight: 600; color: var(--text); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
-        /* Floating Admin Toast */
         .admin-toast {
             position: fixed;
             bottom: 20px;
@@ -259,31 +342,16 @@
             transition: opacity 0.25s ease, transform 0.25s ease;
             z-index: 2100;
         }
-        .admin-toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        .admin-toast.error {
-            background: var(--no-text);
-        }
+        .admin-toast.show { opacity: 1; transform: translateY(0); }
+        .admin-toast.error { background: var(--no-text); }
 
-        /* Mobile Friendly Layout: Tambah Tamu & Buat Link di paling atas */
         @media (max-width: 640px) {
-            body { padding: 14px 12px 64px; }
-            h1 { font-size: 1.65rem; }
-            h2 { font-size: 1.28rem; }
-            .card { padding: 15px; border-radius: 12px; margin-bottom: 0; }
-
-            .quick-link-card { order: -2; }
-            .stats-grid {
-                order: -1;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 8px;
-            }
-            .stat-box { padding: 11px 12px; }
-            .stat-label { font-size: 0.65rem; }
-            .stat-value { font-size: 1.25rem; }
-
+            body { padding: 18px 14px 76px; }
+            #dashboard-section { gap: 22px; }
+            .card { padding: 18px 16px; border-radius: 14px; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+            .stat-box { padding: 12px 14px; }
+            .stat-value { font-size: 1.2rem; }
             .actions-row button { flex: 1 1 auto; }
         }
     </style>
@@ -293,9 +361,9 @@
         <header>
             <div>
                 <h1>Panel Admin Undangan</h1>
-                <p style="font-size: 0.82rem; color: var(--muted);">Taufik &amp; Rahma — Buat link undangan, pantau RSVP &amp; kelola ucapan</p>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">Taufik &amp; Rahma — Kelola Tamu, Link Undangan, RSVP &amp; Ucapan</p>
             </div>
-            <div id="admin-session-bar" style="display: none; gap: 8px; align-items: center;">
+            <div id="admin-session-bar" style="display: none; gap: 10px; align-items: center; flex-wrap: wrap;">
                 <span id="admin-email-label" style="font-size: 0.8rem; color: var(--muted);"></span>
                 <button type="button" id="btn-logout" class="btn-secondary btn-sm">Keluar</button>
             </div>
@@ -304,13 +372,13 @@
         <!-- LOGIN PANEL -->
         <section id="login-section" class="card login-card">
             <h2>Masuk Admin</h2>
-            <p class="helper-note">Masukkan email dan kata sandi admin untuk mulai membuat link undangan tamu.</p>
+            <p class="helper-note">Masuk menggunakan akun email admin untuk mengelola data undangan.</p>
             <form id="login-form">
-                <div style="margin-bottom: 12px;">
+                <div style="margin-bottom: 16px;">
                     <label for="admin-email">Email Admin</label>
                     <input type="email" id="admin-email" required autocomplete="username">
                 </div>
-                <div style="margin-bottom: 14px;">
+                <div style="margin-bottom: 18px;">
                     <label for="admin-password">Kata Sandi</label>
                     <input type="password" id="admin-password" required autocomplete="current-password">
                 </div>
@@ -321,40 +389,8 @@
 
         <!-- DASHBOARD PANEL -->
         <main id="dashboard-section" style="display: none;">
-            <!-- TAMBAH TAMU & BUAT LINK (PALING ATAS) -->
-            <section class="card quick-link-card">
-                <h2>Tambah Tamu &amp; Buat Tautan Undangan</h2>
-                <p class="helper-note">
-                    <strong>Cara pakai:</strong> (1) Isi nama tamu → (2) Klik <strong>Simpan &amp; Buat Link</strong> (link otomatis tersalin) → (3) Tempel ke WhatsApp lalu klik <strong>Salin Link</strong> kapan saja di daftar tamu di bawah.
-                </p>
-                <form id="add-guest-form">
-                    <div class="form-grid">
-                        <div>
-                            <label for="new-guest-name">Nama Tamu / Keluarga</label>
-                            <input type="text" id="new-guest-name" placeholder="Contoh: Keluarga Budi Santoso" required>
-                            <span class="field-hint">Nama ini yang akan tampil di cover undangan.</span>
-                        </div>
-                        <div>
-                            <label for="new-guest-category">Kategori / Kuota (Opsional)</label>
-                            <input type="text" id="new-guest-category" placeholder="Contoh: VIP / 2 Orang">
-                            <span class="field-hint">Boleh dikosongkan jika tidak perlu.</span>
-                        </div>
-                        <div>
-                            <label for="new-guest-code">Kode Pendek (Opsional, Maks 4 Huruf)</label>
-                            <input type="text" id="new-guest-code" placeholder="Otomatis jika kosong" maxlength="4">
-                            <span class="field-hint">Biarkan kosong agar dibuatkan otomatis.</span>
-                        </div>
-                    </div>
-                    <div class="actions-row">
-                        <button type="submit" id="btn-add-guest" class="btn-primary">Simpan &amp; Buat Link</button>
-                        <button type="button" id="btn-random-code" class="btn-secondary">Acak Kode</button>
-                    </div>
-                    <div id="guest-form-status" class="msg-status"></div>
-                </form>
-            </section>
-
-            <!-- RINGKASAN ANGKA -->
-            <section class="stats-grid">
+            <!-- 1. KOTAK ANGKA PALING ATAS (UKURAN RINGKAS) -->
+            <section class="stats-grid" aria-label="Ringkasan statistik">
                 <div class="stat-box">
                     <div class="stat-label">Total Tamu Terdaftar</div>
                     <div class="stat-value" id="stat-total-guests">0</div>
@@ -367,16 +403,61 @@
                     <div class="stat-label">Berhalangan</div>
                     <div class="stat-value" id="stat-absen">0</div>
                 </div>
-                <div class="stat-box">
+                <div class="stat-box" id="stat-audit-card" style="display: none;">
                     <div class="stat-label">Klik Salin Rekening</div>
                     <div class="stat-value" id="stat-copy-count">0</div>
                 </div>
             </section>
 
-            <!-- DAFTAR TAMU & RSVP -->
+            <!-- 2. TAMBAH TAMU & BUAT TAUTAN -->
+            <section class="card">
+                <h2>Tambah Tamu &amp; Buat Tautan Undangan</h2>
+                <p class="helper-note">
+                    <strong>Cara pemakaian link:</strong> (1) Isi nama tamu lalu klik <strong>Simpan &amp; Buat Link</strong> → (2) <strong>Periksa terlebih dahulu untuk memastikan link sesuai dengan tamu undangan</strong> (cek nama/kode dan buka pratinjau link jika perlu) → (3) Salin dan kirim link ke tamu yang bersangkutan.
+                </p>
+                <form id="add-guest-form">
+                    <div class="form-grid">
+                        <div>
+                            <label for="new-guest-name">Nama Tamu / Keluarga</label>
+                            <input type="text" id="new-guest-name" placeholder="Contoh: Keluarga Budi Santoso" required>
+                            <span class="field-hint">Akan muncul pada cover undangan tamu.</span>
+                        </div>
+                        <div>
+                            <label for="new-guest-category">Kategori / Kuota (Opsional)</label>
+                            <input type="text" id="new-guest-category" placeholder="Contoh: VIP / 2 Orang">
+                            <span class="field-hint">Boleh dikosongkan.</span>
+                        </div>
+                        <div>
+                            <label for="new-guest-code">Kode Pendek (Opsional, Maks 4)</label>
+                            <input type="text" id="new-guest-code" placeholder="Otomatis jika kosong" maxlength="4">
+                            <span class="field-hint">Kosongkan agar dibuatkan otomatis.</span>
+                        </div>
+                    </div>
+                    <div class="actions-row">
+                        <button type="submit" id="btn-add-guest" class="btn-primary">Simpan &amp; Buat Link</button>
+                        <button type="button" id="btn-random-code" class="btn-secondary">Acak Kode</button>
+                    </div>
+                    <div id="guest-form-status" class="msg-status"></div>
+
+                    <div id="generated-link-box" class="link-preview-box">
+                        <div style="font-size: 0.78rem; font-weight: 600; color: var(--primary);">
+                            Periksa link di bawah ini sebelum dibagikan ke <span id="preview-guest-label">-</span>:
+                        </div>
+                        <div id="preview-link-url" class="link-preview-url"></div>
+                        <div class="actions-row">
+                            <button type="button" id="btn-copy-preview-link" class="btn-accent btn-sm">Salin Link</button>
+                            <a id="btn-open-preview-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm" style="text-decoration: none;">Buka &amp; Periksa</a>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 3. DAFTAR TAMU & RSVP -->
             <section class="card">
                 <h2>Daftar Tamu &amp; Status RSVP</h2>
-                <p class="helper-note">Klik <strong>Salin Link</strong> untuk menyalin tautan khusus tamu, atau <strong>Hapus</strong> jika ada data yang salah.</p>
+                <p class="helper-note warn-note">
+                    Klik <strong>Salin Link</strong> untuk menyalin tautan khusus tamu (pastikan link sesuai dengan tamu sebelum dikirim), atau <strong>Hapus</strong> jika ada data yang salah — <strong>hati-hati dalam melakukan penghapusan karena data yang dihapus sepenuhnya tidak bisa dikembalikan</strong>.
+                </p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -395,19 +476,23 @@
                 </div>
             </section>
 
-            <!-- KELOLA UCAPAN TAMU, VISIBILITAS & BALASAN -->
+            <!-- 4. KELOLA UCAPAN TAMU -->
             <section class="card">
                 <h2>Kelola Ucapan Tamu, Visibilitas &amp; Balasan</h2>
-                <p class="helper-note">Atur apakah ucapan tampil di halaman undangan, tambahkan balasan/reaksi, atau hapus ucapan.</p>
-                <div id="admin-wishes-list" style="display: grid; gap: 12px;">
+                <p class="helper-note">
+                    Atur apakah ucapan tampil di halaman undangan, tambahkan balasan/reaksi, atau hapus ucapan. Hati-hati saat menghapus karena data yang dihapus tidak bisa dikembalikan.
+                </p>
+                <div id="admin-wishes-list" style="display: grid; gap: 14px;">
                     <p style="color: var(--muted); font-size: 0.85rem;">Memuat ucapan tamu...</p>
                 </div>
             </section>
 
-            <!-- LOG SALIN REKENING -->
-            <section class="card">
-                <h2>Log Klik Salin Rekening / Alamat (Khusus Admin)</h2>
-                <p class="helper-note">Catatan otomatis saat tamu menekan tombol salin rekening atau alamat kado.</p>
+            <!-- 5. LOG SALIN REKENING & PENGATURAN AKSES (KHUSUS ADMIN UTAMA / YANG DIIZINKAN) -->
+            <section id="audit-section" class="card" style="display: none;">
+                <h2>Log Klik Salin Rekening / Alamat</h2>
+                <p class="helper-note">
+                    Catatan saat tamu menekan tombol salin rekening atau alamat kado.
+                </p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -422,6 +507,32 @@
                             <tr><td colspan="4" style="text-align: center; color: var(--muted);">Memuat log...</td></tr>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Pengaturan Hak Akses (hanya muncul untuk admin utama) -->
+                <div id="owner-access-panel" class="access-control-box">
+                    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; color: var(--primary); margin-bottom: 6px;">
+                        Pengaturan Hak Akses Log Salin Rekening
+                    </h3>
+                    <p style="font-size: 0.78rem; color: var(--muted); line-height: 1.55;">
+                        Atur apakah admin lain boleh melihat angka klik &amp; log salin rekening, atau batasi hanya ke email tertentu.
+                    </p>
+
+                    <div class="toggle-line">
+                        <input type="checkbox" id="toggle-allow-other-admins">
+                        <label for="toggle-allow-other-admins">Izinkan admin lain melihat klik &amp; log salin rekening</label>
+                    </div>
+
+                    <div style="margin-bottom: 14px;">
+                        <label for="allowed-viewer-emails">Daftar Email Admin Tambahan yang Diizinkan (pisahkan dengan koma)</label>
+                        <input type="text" id="allowed-viewer-emails" placeholder="contoh: admin2@gmail.com, admin3@gmail.com">
+                        <span class="field-hint">Jika toggle di atas mati, hanya email yang tercantum di sini (selain admin utama) yang bisa melihat log salin rekening.</span>
+                    </div>
+
+                    <div class="actions-row">
+                        <button type="button" id="btn-save-access" class="btn-primary btn-sm">Simpan Pengaturan Akses</button>
+                    </div>
+                    <div id="access-save-status" class="msg-status"></div>
                 </div>
             </section>
         </main>
