@@ -2004,3 +2004,240 @@ footer p {
     .name-script { font-size: 5.5rem; }
     .event-date-number { font-size: 6.5rem; }
 }
+
+/* ==========================================================================
+17. ADMIN PANEL (FRIENDLY LAYOUT & LINK/COPY ON TOP FOR MOBILE)
+   ========================================================================== */
+.admin-page,
+.admin-wrapper,
+.admin-container,
+.admin-dashboard,
+.admin-sections,
+.admin-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 16px 64px 16px;
+}
+
+.admin-header-card,
+.admin-card,
+.admin-panel-card,
+.link-generator-card,
+.link-box,
+.buka-link-box,
+.share-link-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--bg-dark);
+    border-radius: 18px;
+    padding: 20px 18px;
+    box-shadow: var(--shadow-sm);
+    width: 100%;
+    text-align: left;
+}
+
+.admin-card h1,
+.admin-card h2,
+.admin-card h3,
+.link-generator-card h2,
+.link-generator-card h3,
+.link-box h2,
+.link-box h3,
+.buka-link-box h2,
+.buka-link-box h3,
+.share-link-card h2,
+.share-link-card h3 {
+    text-align: left;
+    color: var(--bg-dark);
+    margin-bottom: 6px;
+}
+
+.admin-card p,
+.admin-card span,
+.admin-card label,
+.link-generator-card p,
+.link-generator-card span,
+.link-generator-card label,
+.link-box p,
+.link-box span,
+.buka-link-box p,
+.buka-link-box span,
+.share-link-card p,
+.share-link-card span {
+    text-align: left;
+    width: auto;
+}
+
+.admin-helper-banner,
+.admin-guide,
+.admin-tip,
+.welcome-guide {
+    background: var(--success-bg);
+    border: 1px solid rgba(46, 107, 52, 0.24);
+    border-left: 4px solid var(--bg-dark);
+    color: var(--text-dark);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    margin: 10px 0 14px 0;
+}
+
+.admin-card input,
+.admin-card textarea,
+.admin-card select,
+.link-generator-card input,
+.link-generator-card select,
+.link-box input,
+.buka-link-box input,
+.share-link-card input {
+    text-align: left;
+    font-size: 0.9rem;
+    padding: 12px 14px;
+    border-radius: 10px;
+}
+
+.admin-link-preview,
+.generated-link-box,
+.link-output,
+.link-result,
+.url-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg-main);
+    border: 1px dashed var(--sage-soft);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    word-break: break-all;
+}
+
+.admin-action-row,
+.link-actions,
+.copy-actions,
+.btn-group-friendly {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    width: 100%;
+}
+
+.btn-copy-link,
+.btn-open-link,
+.btn-wa-share,
+.btn-admin-primary,
+.btn-admin-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 25px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: var(--transition-smooth);
+    border: 1px solid var(--bg-dark);
+}
+
+.btn-copy-link,
+.btn-admin-primary {
+    background: var(--bg-dark);
+    border-bottom: 2px solid var(--accent-color);
+    color: #ffffff;
+}
+
+.btn-copy-link:hover,
+.btn-admin-primary:hover {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    transform: translateY(-2px);
+}
+
+.btn-open-link,
+.btn-admin-secondary {
+    background: #ffffff;
+    border-bottom: 2px solid var(--sage-soft);
+    color: var(--bg-dark);
+}
+
+.btn-open-link:hover,
+.btn-admin-secondary:hover {
+    background: var(--bg-main);
+    transform: translateY(-2px);
+}
+
+.admin-table-wrap,
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: #ffffff;
+}
+
+@media (max-width: 767.98px) {
+    .admin-page,
+    .admin-wrapper,
+    .admin-container,
+    .admin-dashboard,
+    .admin-sections,
+    .admin-grid {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 12px 56px 12px;
+        gap: 14px;
+    }
+
+    /* Tampilan buat link dan salin link selalu di paling atas di HP */
+    .link-generator-card,
+    .link-box,
+    .buka-link-box,
+    .share-link-card,
+    .quick-link-section,
+    [data-admin-block="link-generator"],
+    [data-section="link"] {
+        order: -10;
+        border-top: 4px solid var(--accent-color);
+        background: #ffffff;
+        box-shadow: var(--shadow-md);
+    }
+
+    .admin-action-row .btn-copy-link,
+    .admin-action-row .btn-open-link,
+    .admin-action-row .btn-admin-primary,
+    .admin-action-row .btn-admin-secondary,
+    .link-actions button,
+    .link-actions a,
+    .copy-actions button,
+    .copy-actions a {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}
+
+@media (min-width: 768px) {
+    .admin-card,
+    .link-generator-card,
+    .link-box,
+    .buka-link-box,
+    .share-link-card {
+        padding: 24px 26px;
+    }
+
+    .admin-link-preview,
+    .generated-link-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
