@@ -157,7 +157,7 @@
             font-weight: 700;
             color: var(--primary);
             margin-top: 6px;
-            line-height: 1.1;
+            line-height: 1.25;
         }
 
         .link-preview-box {
@@ -420,14 +420,14 @@
             <section class="stats-grid" aria-label="Ringkasan statistik">
                 <div class="stat-box">
                     <div class="stat-label">Total Tamu Terdaftar</div>
-                    <div class="stat-value" id="stat-total-guests">0</div>
+                    <div class="stat-value" id="stat-total-guests">0 (0 membuka undangan)</div>
                 </div>
                 <div class="stat-box">
                     <div class="stat-label">Konfirmasi Hadir</div>
                     <div class="stat-value" id="stat-hadir">0</div>
                 </div>
                 <div class="stat-box">
-                    <div class="stat-label">Berhalangan</div>
+                    <div class="stat-label">Tidak Hadir</div>
                     <div class="stat-value" id="stat-absen">0</div>
                 </div>
                 <div class="stat-box" id="stat-audit-card" style="display: none;">
@@ -493,7 +493,7 @@
                                 <th>Nama Tamu</th>
                                 <th>Kategori</th>
                                 <th>Kode</th>
-                                <th>Status RSVP</th>
+                                <th>Status</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -504,7 +504,30 @@
                 </div>
             </section>
 
-            <!-- 4. KELOLA UCAPAN TAMU -->
+            <!-- 4. RIWAYAT BUKA UNDANGAN -->
+            <section class="card">
+                <h2>Riwayat Pembukaan Link Undangan</h2>
+                <p class="helper-note">
+                    Catatan siapa saja yang telah membuka tautan undangan beserta status terkininya (<strong>Sudah Buka</strong>, <strong>Hadir</strong>, atau <strong>Tidak Hadir</strong>).
+                </p>
+                <div class="table-wrap has-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu Buka</th>
+                                <th>Tamu</th>
+                                <th>Kode</th>
+                                <th>Status Terkini</th>
+                            </tr>
+                        </thead>
+                        <tbody id="open-logs-body">
+                            <tr><td colspan="4" style="text-align: center; color: var(--muted);">Memuat riwayat buka undangan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 5. KELOLA UCAPAN TAMU -->
             <section class="card">
                 <h2>Kelola Ucapan Tamu, Visibilitas &amp; Balasan</h2>
                 <p class="helper-note">
@@ -521,11 +544,11 @@
                 </div>
             </section>
 
-            <!-- 5. LOG SALIN REKENING & PENGATURAN AKSES -->
+            <!-- 6. LOG SALIN REKENING & PENGATURAN AKSES -->
             <section id="audit-section" class="card" style="display: none;">
                 <h2>Log Klik Salin Rekening / Alamat</h2>
                 <p class="helper-note">
-                    Catatan saat tamu menekan tombol salin rekening atau alamat kado.
+                    Catatan saat tamu menekan tombol buka tanda kasih atau salin rekening/alamat kado.
                 </p>
                 <div class="table-wrap">
                     <table>
@@ -534,7 +557,7 @@
                                 <th>Waktu</th>
                                 <th>Tamu</th>
                                 <th>Kode</th>
-                                <th>Item Disalin</th>
+                                <th>Item / Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="copy-logs-body">
