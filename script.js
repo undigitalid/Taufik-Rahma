@@ -332,8 +332,30 @@ function initCountUpNumbers() {
 }
 
 // ============================================================================
-// 6. TOGGLE GIFT SECTION (CLEAN GLASS)
+// 6. TOGGLE GIFT SECTION (CLEAN GLASS) & TRACKING
 // ============================================================================
+async function logGiftOpenClick() {
+    if (!STATE.isFirebaseActive || !STATE.db) return;
+
+    const now = Date.now();
+    if (now - STATE.lastCopyTime < STATE.copyCooldown) return;
+    STATE.lastCopyTime = now;
+
+    const currentGuestName = (DOM.rsvp.name && DOM.rsvp.name.value.trim()) || STATE.guestName || 'Tamu Undangan';
+
+    try {
+        await STATE.db.collection(CONFIG.collections.copyLogs).add({
+            guestCode: STATE.guestCode || 'tanpa-kode',
+            guestName: currentGuestName.slice(0, 60),
+            actionType: 'open_gift',
+            label: 'Buka Tanda Kasih',
+            copiedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    } catch (err) {
+        console.warn("Log buka tanda kasih gagal dicatat:", err);
+    }
+}
+
 window.toggleCleanGift = function() {
     const content = document.getElementById('clean-gift-content');
     const btn = document.getElementById('btn-clean');
@@ -348,6 +370,7 @@ window.toggleCleanGift = function() {
         content.classList.add('is-open');
         btn.classList.add('is-active');
         btn.textContent = 'Tutup Tanda Kasih ✕';
+        logGiftOpenClick();
     }
 };
 
@@ -393,6 +416,7 @@ async function logGiftCopyClick(btn) {
         await STATE.db.collection(CONFIG.collections.copyLogs).add({
             guestCode: STATE.guestCode || 'tanpa-kode',
             guestName: currentGuestName.slice(0, 60),
+            actionType: 'copy_gift',
             label: label.slice(0, 80),
             copiedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -617,7 +641,6 @@ function initLocalStorageFallback() {
 function initWishesSlideControls() {
     if (!DOM.rsvp.list) return;
 
-    // Sembunyikan tombol statis lama jika ada agar tidak bentrok dengan kontrol halaman
     if (DOM.rsvp.btnLoadMore) {
         DOM.rsvp.btnLoadMore.style.display = 'none';
     }
@@ -675,7 +698,6 @@ function initWishesSlideControls() {
         DOM.rsvp.btnNext.addEventListener('click', () => {
             const totalPages = Math.max(1, Math.ceil(STATE.allWishes.length / CONFIG.wishes.perPage));
             if (STATE.currentWishesPage >= totalPages) {
-                // Sudah sampai batas maksimal -> kembali ke awal (5 ucapan pertama)
                 STATE.currentWishesPage = 1;
                 renderWishes();
                 if (DOM.rsvp.container) {
