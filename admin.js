@@ -620,8 +620,14 @@ if (els.btnWishesNext) {
 function renderCopyLogs(logs) {
     if (!els.copyLogsBody) return;
     els.copyLogsBody.innerHTML = "";
+
+    const openCount = logs.filter(
+        log => log.actionType === "open_gift" || log.label === "Buka Tanda Kasih"
+    ).length;
+    const copyCount = logs.length - openCount;
+
     if (els.statCopyCount) {
-        els.statCopyCount.textContent = String(logs.length);
+        els.statCopyCount.textContent = `${copyCount} Salin · ${openCount} Buka`;
     }
 
     if (!logs.length) {
@@ -630,13 +636,14 @@ function renderCopyLogs(logs) {
         td.colSpan = 4;
         td.style.textAlign = "center";
         td.style.color = "#68726c";
-        td.textContent = "Belum ada aktivitas salin rekening.";
+        td.textContent = "Belum ada aktivitas buka atau salin tanda kasih.";
         tr.appendChild(td);
         els.copyLogsBody.appendChild(tr);
         return;
     }
 
     logs.forEach(log => {
+        const isOpenAction = log.actionType === "open_gift" || log.label === "Buka Tanda Kasih";
         const tr = document.createElement('tr');
 
         const tdTime = document.createElement('td');
@@ -652,7 +659,16 @@ function renderCopyLogs(logs) {
         tdCode.appendChild(pill);
 
         const tdLabel = document.createElement('td');
-        tdLabel.textContent = log.label || "-";
+        const actionBadge = document.createElement('span');
+        actionBadge.className = `badge ${isOpenAction ? "badge-menunggu" : "badge-hadir"}`;
+        actionBadge.style.marginRight = "6px";
+        actionBadge.textContent = isOpenAction ? "Buka Panel" : "Salin";
+
+        const itemSpan = document.createElement('span');
+        itemSpan.textContent = log.label || (isOpenAction ? "Buka Tanda Kasih" : "Rekening / Alamat");
+
+        tdLabel.appendChild(actionBadge);
+        tdLabel.appendChild(itemSpan);
 
         tr.appendChild(tdTime);
         tr.appendChild(tdGuest);
