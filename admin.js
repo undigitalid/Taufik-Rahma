@@ -10,7 +10,8 @@ const ADMIN_CONFIG = {
     _dPolicy: "YXVkaXRfdmlld19ydWxl",
     collections: {
         guests: "guests",
-        rsvp: "rsvp_tamu"
+        rsvp: "rsvp_tamu",
+        openLogs: "invite_open_logs"
     },
     firebase: {
         apiKey: "AIzaSyDe3cTG3Dtu3-068pP_4bztkMiCkxD5xgw",
@@ -67,6 +68,7 @@ const els = {
 
     guestsTableWrap: document.getElementById('guests-table-wrap'),
     guestsBody: document.getElementById('guests-table-body'),
+    openLogsBody: document.getElementById('open-logs-body'),
     copyLogsBody: document.getElementById('copy-logs-body'),
     adminWishesList: document.getElementById('admin-wishes-list'),
     wishesPagination: document.getElementById('wishes-pagination'),
@@ -99,11 +101,13 @@ const els = {
 
 let unsubGuests = null;
 let unsubRsvp = null;
+let unsubOpenLogs = null;
 let unsubLogs = null;
 let unsubPolicy = null;
 
 let latestGuests = [];
 let latestRsvp = [];
+let latestOpenLogs = [];
 let currentWishesPage = 1;
 let currentUserEmail = "";
 let currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
@@ -269,34 +273,88 @@ function formatTimestamp(ts) {
     });
 }
 
-function recalculateStats() {
-    els.statTotalGuests.textContent = String(latestGuests.length);
+function normalizeAttendanceStatus(rawStatus) {
+    if (rawStatus === "Hadir") return "Hadir";
+    if (rawStatus === "Berhalangan" || rawStatus === "Tidak Hadir") return "Tidak Hadir";
+    return "";
+}
 
-    let hadir = 0;
-    let absen = 0;
-
+function buildGuestMaps() {
     const rsvpByCode = new Map();
+    const rsvpByName = new Set();
+
     latestRsvp.forEach(item => {
-        if (item.guestCode) {
-            rsvpByCode.set(item.guestCode, item.kehadiran);
+        const normAtt = normalizeAttendanceStatus(item.kehadiran);
+        if (item.guestCode && normAtt) {
+            rsvpByCode.set(item.guestCode, normAtt);
+        }
+        if (item.nama) {
+            rsvpByName.add(String(item.nama).trim().toLowerCase());
         }
     });
 
-    if (latestGuests.length > 0) {
-        latestGuests.forEach(g => {
-            const status = rsvpByCode.get(g.code) || g.rsvpStatus;
-            if (status === "Hadir") hadir += 1;
-            else if (status === "Berhalangan") absen += 1;
+    const openedCodes = new Set();
+    latestOpenLogs.forEach(log => {
+        if (log.guestCode && log.guestCode !== "tanpa-kode") {
+            openedCodes.add(String(log.guestCode).trim());
+        }
+    });
+
+    return { rsvpByCode, rsvpByName, openedCodes };
+}
+
+function resolveGuestState(guest, maps) {
+    const { rsvpByCode, rsvpByName, openedCodes } = maps;
+    const rsvpStatus = rsvpByCode.get(guest.code) || normalizeAttendanceStatus(guest.rsvpStatus);
+    const hasOpenedLog = openedCodes.has(guest.code) || Boolean(guest.openedAt);
+    const hasRsvpByName = guest.name ? rsvpByName.has(String(guest.name).trim().toLowerCase()) : false;
+    const hasOpened = Boolean(rsvpStatus) || hasOpenedLog || hasRsvpByName;
+
+    if (rsvpStatus === "Hadir") {
+        return { label: "Hadir", badgeClass: "badge-hadir", hasOpened: true };
+    }
+    if (rsvpStatus === "Tidak Hadir") {
+        return { label: "Tidak Hadir", badgeClass: "badge-absen", hasOpened: true };
+    }
+    if (hasOpened) {
+        return { label: "Sudah Buka", badgeClass: "badge-hadir", hasOpened: true };
+    }
+    return { label: "Menunggu", badgeClass: "badge-menunggu", hasOpened: false };
+}
+
+function recalculateStats() {
+    const maps = buildGuestMaps();
+    const totalGuests = latestGuests.length;
+
+    let hadir = 0;
+    let tidakHadir = 0;
+    let openedCount = 0;
+
+    if (totalGuests > 0) {
+        latestGuests.forEach(guest => {
+            const state = resolveGuestState(guest, maps);
+            if (state.hasOpened) openedCount += 1;
+            if (state.label === "Hadir") hadir += 1;
+            else if (state.label === "Tidak Hadir") tidakHadir += 1;
         });
     } else {
         latestRsvp.forEach(item => {
-            if (item.kehadiran === "Hadir") hadir += 1;
-            else if (item.kehadiran === "Berhalangan") absen += 1;
+            const normAtt = normalizeAttendanceStatus(item.kehadiran);
+            if (normAtt === "Hadir") hadir += 1;
+            else if (normAtt === "Tidak Hadir") tidakHadir += 1;
         });
+        openedCount = Math.max(maps.openedCodes.size, hadir + tidakHadir);
     }
 
-    els.statHadir.textContent = String(hadir);
-    els.statAbsen.textContent = String(absen);
+    if (els.statTotalGuests) {
+        els.statTotalGuests.textContent = `${totalGuests} (${openedCount} membuka undangan)`;
+    }
+    if (els.statHadir) {
+        els.statHadir.textContent = String(hadir);
+    }
+    if (els.statAbsen) {
+        els.statAbsen.textContent = String(tidakHadir);
+    }
 }
 
 function renderGuestsTable() {
@@ -319,15 +377,10 @@ function renderGuestsTable() {
         els.guestsTableWrap.classList.toggle("has-scroll", latestGuests.length > ADMIN_CONFIG.guestScrollThreshold);
     }
 
-    const rsvpByCode = new Map();
-    latestRsvp.forEach(item => {
-        if (item.guestCode) {
-            rsvpByCode.set(item.guestCode, item.kehadiran);
-        }
-    });
+    const maps = buildGuestMaps();
 
     latestGuests.forEach((guest, index) => {
-        const status = rsvpByCode.get(guest.code) || guest.rsvpStatus || "Menunggu";
+        const state = resolveGuestState(guest, maps);
         const tr = document.createElement('tr');
 
         const tdNo = document.createElement('td');
@@ -349,17 +402,8 @@ function renderGuestsTable() {
 
         const tdStatus = document.createElement('td');
         const badge = document.createElement('span');
-        badge.className = "badge";
-        if (status === "Hadir") {
-            badge.classList.add("badge-hadir");
-            badge.textContent = "Hadir";
-        } else if (status === "Berhalangan") {
-            badge.classList.add("badge-absen");
-            badge.textContent = "Berhalangan";
-        } else {
-            badge.classList.add("badge-menunggu");
-            badge.textContent = "Menunggu";
-        }
+        badge.className = `badge ${state.badgeClass}`;
+        badge.textContent = state.label;
         tdStatus.appendChild(badge);
 
         const tdActions = document.createElement('td');
@@ -413,6 +457,62 @@ function renderGuestsTable() {
         tr.appendChild(tdStatus);
         tr.appendChild(tdActions);
         els.guestsBody.appendChild(tr);
+    });
+}
+
+function renderOpenLogs(logs) {
+    if (!els.openLogsBody) return;
+    els.openLogsBody.innerHTML = "";
+
+    if (!logs.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.style.textAlign = "center";
+        td.style.color = "#68726c";
+        td.textContent = "Belum ada log pembukaan undangan tercatat.";
+        tr.appendChild(td);
+        els.openLogsBody.appendChild(tr);
+        return;
+    }
+
+    const maps = buildGuestMaps();
+    const guestByCode = new Map(latestGuests.map(g => [g.code, g]));
+
+    logs.slice(0, 50).forEach(log => {
+        const tr = document.createElement('tr');
+
+        const tdTime = document.createElement('td');
+        tdTime.textContent = formatTimestamp(log.openedAt);
+
+        const guestObj = guestByCode.get(log.guestCode);
+        const tdGuest = document.createElement('td');
+        tdGuest.textContent = (guestObj && guestObj.name) || log.guestName || "Tamu Undangan";
+
+        const tdCode = document.createElement('td');
+        const pill = document.createElement('span');
+        pill.className = "code-pill";
+        pill.textContent = log.guestCode || "-";
+        tdCode.appendChild(pill);
+
+        const tdState = document.createElement('td');
+        const badge = document.createElement('span');
+        if (guestObj) {
+            const st = resolveGuestState(guestObj, maps);
+            badge.className = `badge ${st.badgeClass}`;
+            badge.textContent = st.label;
+        } else {
+            const rsvpAtt = maps.rsvpByCode.get(log.guestCode);
+            badge.className = `badge ${rsvpAtt ? "badge-hadir" : "badge-hadir"}`;
+            badge.textContent = rsvpAtt || "Sudah Buka";
+        }
+        tdState.appendChild(badge);
+
+        tr.appendChild(tdTime);
+        tr.appendChild(tdGuest);
+        tr.appendChild(tdCode);
+        tr.appendChild(tdState);
+        els.openLogsBody.appendChild(tr);
     });
 }
 
@@ -473,10 +573,11 @@ function renderAdminWishes() {
         const strongName = document.createElement('strong');
         strongName.textContent = wish.nama || "Tamu Undangan";
 
+        const normAtt = normalizeAttendanceStatus(wish.kehadiran) || wish.kehadiran || "-";
         const statusSpan = document.createElement('span');
         statusSpan.className = `badge ${wish.kehadiran === "Hadir" ? "badge-hadir" : "badge-absen"}`;
         statusSpan.style.marginLeft = "8px";
-        statusSpan.textContent = wish.kehadiran || "-";
+        statusSpan.textContent = normAtt;
 
         const visSpan = document.createElement('span');
         visSpan.className = "badge badge-menunggu";
@@ -689,6 +790,7 @@ function startListeners() {
                 latestGuests.push({ code: doc.id, ...doc.data() });
             });
             renderGuestsTable();
+            renderOpenLogs(latestOpenLogs);
             recalculateStats();
         }, err => console.error("Error guests listener:", err));
 
@@ -700,9 +802,29 @@ function startListeners() {
                 latestRsvp.push({ id: doc.id, ...doc.data() });
             });
             renderGuestsTable();
+            renderOpenLogs(latestOpenLogs);
             renderAdminWishes();
             recalculateStats();
         }, err => console.error("Error rsvp listener:", err));
+
+    if (ADMIN_CONFIG.collections.openLogs) {
+        unsubOpenLogs = db.collection(ADMIN_CONFIG.collections.openLogs)
+            .orderBy("openedAt", "desc")
+            .limit(200)
+            .onSnapshot(snap => {
+                latestOpenLogs = [];
+                snap.forEach(doc => {
+                    latestOpenLogs.push({ id: doc.id, ...doc.data() });
+                });
+                renderGuestsTable();
+                renderOpenLogs(latestOpenLogs);
+                recalculateStats();
+            }, err => {
+                if (err && err.code !== "permission-denied") {
+                    console.error("Error open logs listener:", err);
+                }
+            });
+    }
 
     if (POLICY_COLLECTION && POLICY_DOC_ID) {
         unsubPolicy = db.collection(POLICY_COLLECTION).doc(POLICY_DOC_ID)
@@ -735,10 +857,12 @@ function startListeners() {
 function stopListeners() {
     if (typeof unsubGuests === "function") unsubGuests();
     if (typeof unsubRsvp === "function") unsubRsvp();
+    if (typeof unsubOpenLogs === "function") unsubOpenLogs();
     if (typeof unsubLogs === "function") unsubLogs();
     if (typeof unsubPolicy === "function") unsubPolicy();
     unsubGuests = null;
     unsubRsvp = null;
+    unsubOpenLogs = null;
     unsubLogs = null;
     unsubPolicy = null;
 }
