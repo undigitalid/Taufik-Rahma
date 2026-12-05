@@ -15,7 +15,8 @@ const CONFIG = {
     collections: {
         guests: "guests",
         rsvp: "rsvp_tamu",
-        copyLogs: "gift_copy_logs"
+        copyLogs: "gift_copy_logs",
+        openLogs: "invite_open_logs"
     },
     // Data Firebase Project "taufik---rahma"
     firebase: {
@@ -37,6 +38,7 @@ const STATE = {
     guestCode: "",
     guestName: "Tamu Undangan",
     guestCategory: "",
+    openLoggedInSession: false,
     lastSubmitTime: 0,
     submitCooldown: 5000,
     lastCopyTime: 0,
@@ -129,6 +131,25 @@ function applyGuestProfile({ code = "", name = "Tamu Undangan", category = "" })
     }
 }
 
+async function recordInvitationOpen() {
+    if (!STATE.isFirebaseActive || !STATE.db || STATE.openLoggedInSession) return;
+    if (!STATE.guestCode) return;
+
+    STATE.openLoggedInSession = true;
+    const cleanCode = STATE.guestCode.slice(0, 30);
+    const cleanName = (STATE.guestName || "Tamu Undangan").slice(0, 60);
+
+    try {
+        await STATE.db.collection(CONFIG.collections.openLogs).add({
+            guestCode: cleanCode,
+            guestName: cleanName,
+            openedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    } catch (err) {
+        console.warn("Log buka undangan gagal dicatat:", err);
+    }
+}
+
 async function resolveGuestFromDatabase() {
     const code = getGuestCodeFromURL();
     STATE.guestCode = code;
@@ -156,6 +177,8 @@ async function resolveGuestFromDatabase() {
         console.warn("Gagal memuat data tamu berdasarkan kode:", err);
         applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
     }
+
+    await recordInvitationOpen();
 }
 
 function animateCoverOnLoad() {
@@ -169,6 +192,7 @@ if (DOM.btnOpen) {
     DOM.btnOpen.addEventListener('click', () => {
         window.scrollTo({ top: 0, behavior: 'instant' });
         DOM.btnOpen.classList.add('btn-unlocking');
+        recordInvitationOpen();
 
         const coverArch = document.querySelector('.cover-glass-overlay');
         if (coverArch) coverArch.style.transform = 'scale(1.05)';
