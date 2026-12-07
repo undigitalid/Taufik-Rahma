@@ -135,9 +135,14 @@ function applyGuestProfile({ code = "", name = "Tamu Undangan", category = "" })
     }
 }
 
+function isLinkPreviewBot() {
+    const ua = (navigator.userAgent || "").toLowerCase();
+    return /bot|crawler|spider|preview|facebookexternalhit|instagram|whatsapp|telegrambot|slackbot|discordbot/.test(ua);
+}
+
 async function recordInvitationOpen() {
     if (!STATE.isFirebaseActive || !STATE.db || STATE.openLoggedInSession) return;
-    if (!STATE.guestCode) return;
+    if (!STATE.guestCode || isLinkPreviewBot()) return;
 
     STATE.openLoggedInSession = true;
     const cleanCode = STATE.guestCode.slice(0, 30);
@@ -181,8 +186,6 @@ async function resolveGuestFromDatabase() {
         console.warn("Gagal memuat data tamu berdasarkan kode:", err);
         applyGuestProfile({ code, name: "Tamu Undangan", category: "" });
     }
-
-    await recordInvitationOpen();
 }
 
 function animateCoverOnLoad() {
