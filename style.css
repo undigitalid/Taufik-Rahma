@@ -2270,3 +2270,27 @@ footer p {
     opacity: 0.4;
     cursor: not-allowed;
 }
+
+@keyframes giftBtnBlinkPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(106, 123, 109, 0);
+    }
+    40% {
+        transform: scale(1.035);
+        box-shadow: 0 0 0 8px rgba(106, 123, 109, 0.24);
+    }
+    70% {
+        transform: scale(0.99);
+        box-shadow: 0 0 0 0 rgba(106, 123, 109, 0);
+    }
+}
+
+#btn-clean.gift-btn-attention {
+    animation: giftBtnBlinkPulse 1.15s ease-in-out 1;
+}
+
+/* Kedip / berkedik lebih jelas saat tamu hampir selesai membaca bagian tanda kasih */
+#btn-clean.gift-btn-finishing {
+    animation: giftBtnBlinkPulse 0.9s ease-in-out 2;
+}
