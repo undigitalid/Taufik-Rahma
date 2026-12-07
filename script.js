@@ -12,6 +12,9 @@ const CONFIG = {
     weddingDate: "2026-12-13T09:00:00+07:00",
     wishes: { perPage: 5 },
     toast: { duration: 3500 },
+    giftAttention: {
+        periodicIntervalMs: 4200
+    },
     collections: {
         guests: "guests",
         rsvp: "rsvp_tamu",
@@ -90,6 +93,7 @@ function initApp() {
     unlockPageScroll();
     initCustomSelect();
     initWishesSlideControls();
+    initGiftButtonAttention();
     animateCoverOnLoad();
     initDatabaseAndGuest();
 }
@@ -356,8 +360,88 @@ function initCountUpNumbers() {
 }
 
 // ============================================================================
-// 6. TOGGLE GIFT SECTION (CLEAN GLASS) & TRACKING
+// 6. TOGGLE GIFT SECTION (CLEAN GLASS), ATTENTION ANIMATION & TRACKING
 // ============================================================================
+function initGiftButtonAttention() {
+    const btn = document.getElementById('btn-clean');
+    const content = document.getElementById('clean-gift-content');
+    const giftSection =
+        (btn && (btn.closest('section') || btn.closest('.gift-section') || btn.parentElement)) ||
+        (content && content.parentElement);
+
+    if (!btn || !giftSection) return;
+
+    let periodicTimer = null;
+    let isInGiftZone = false;
+    let finishingTriggered = false;
+
+    const triggerBlink = (mode = 'normal') => {
+        if (content && content.classList.contains('is-open')) return;
+        const cls = mode === 'finishing' ? 'gift-btn-finishing' : 'gift-btn-attention';
+        btn.classList.remove('gift-btn-attention', 'gift-btn-finishing');
+        void btn.offsetWidth;
+        btn.classList.add(cls);
+    };
+
+    const startPeriodicBlink = () => {
+        if (periodicTimer) return;
+        periodicTimer = setInterval(() => {
+            if (isInGiftZone && (!content || !content.classList.contains('is-open'))) {
+                triggerBlink('normal');
+            }
+        }, CONFIG.giftAttention.periodicIntervalMs);
+    };
+
+    const stopPeriodicBlink = () => {
+        if (periodicTimer) {
+            clearInterval(periodicTimer);
+            periodicTimer = null;
+        }
+    };
+
+    const centerObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    isInGiftZone = true;
+                    triggerBlink('normal');
+                    startPeriodicBlink();
+                } else {
+                    isInGiftZone = false;
+                    stopPeriodicBlink();
+                }
+            });
+        },
+        {
+            threshold: 0.45,
+            rootMargin: '-20% 0px -20% 0px'
+        }
+    );
+
+    centerObserver.observe(giftSection);
+
+    window.addEventListener(
+        'scroll',
+        () => {
+            if (content && content.classList.contains('is-open')) {
+                stopPeriodicBlink();
+                return;
+            }
+            const rect = giftSection.getBoundingClientRect();
+            const viewportH = window.innerHeight || document.documentElement.clientHeight;
+            const nearEndOfSection = rect.top < viewportH * 0.15 && rect.bottom > viewportH * 0.25;
+
+            if (nearEndOfSection && !finishingTriggered) {
+                finishingTriggered = true;
+                triggerBlink('finishing');
+            } else if (!nearEndOfSection && rect.bottom > viewportH) {
+                finishingTriggered = false;
+            }
+        },
+        { passive: true }
+    );
+}
+
 async function logGiftOpenClick() {
     if (!STATE.isFirebaseActive || !STATE.db) return;
 
@@ -393,6 +477,7 @@ window.toggleCleanGift = function() {
     } else {
         content.classList.add('is-open');
         btn.classList.add('is-active');
+        btn.classList.remove('gift-btn-attention', 'gift-btn-finishing');
         btn.textContent = 'Tutup Tanda Kasih ✕';
         logGiftOpenClick();
     }
