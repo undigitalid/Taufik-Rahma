@@ -1,8 +1,15 @@
+/**
+ * ============================================================================
+ * ADMIN INVITATION PANEL - TAUFIK & RAHMA EDITION
+ * ============================================================================
+ */
+
 const ADMIN_CONFIG = {
     inviteBaseUrl: "https://taufikrahma.my.id/",
     shortCodeMaxLength: 4,
     wishesPerPage: 2,
     guestScrollThreshold: 5,
+    auditScrollThreshold: 5,
     // Disamarkan dengan Base64 agar tidak langsung terbaca teks polos di repo publik
     _u: "YWh0YXN0ZXJpekBnbWFpbC5jb20=",
     _cAudit: "Z2lmdF9jb3B5X2xvZ3M=",
@@ -68,7 +75,9 @@ const els = {
 
     guestsTableWrap: document.getElementById('guests-table-wrap'),
     guestsBody: document.getElementById('guests-table-body'),
+    openLogsWrap: document.getElementById('open-logs-wrap'),
     openLogsBody: document.getElementById('open-logs-body'),
+    copyLogsWrap: document.getElementById('copy-logs-wrap'),
     copyLogsBody: document.getElementById('copy-logs-body'),
     adminWishesList: document.getElementById('admin-wishes-list'),
     wishesPagination: document.getElementById('wishes-pagination'),
@@ -464,6 +473,10 @@ function renderOpenLogs(logs) {
     if (!els.openLogsBody) return;
     els.openLogsBody.innerHTML = "";
 
+    if (els.openLogsWrap) {
+        els.openLogsWrap.classList.toggle("has-scroll", logs.length > ADMIN_CONFIG.auditScrollThreshold);
+    }
+
     if (!logs.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
@@ -721,6 +734,10 @@ if (els.btnWishesNext) {
 function renderCopyLogs(logs) {
     if (!els.copyLogsBody) return;
     els.copyLogsBody.innerHTML = "";
+
+    if (els.copyLogsWrap) {
+        els.copyLogsWrap.classList.toggle("has-scroll", logs.length > ADMIN_CONFIG.auditScrollThreshold);
+    }
 
     const openCount = logs.filter(
         log => log.actionType === "open_gift" || log.label === "Buka Tanda Kasih"
