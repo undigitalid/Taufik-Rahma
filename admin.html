@@ -182,6 +182,48 @@
             border: 1px solid var(--border);
         }
 
+        /* Filter Bar & Search */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .filter-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #fafbfa;
+            color: var(--muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .filter-pill:hover {
+            border-color: var(--accent);
+            color: var(--primary);
+        }
+        .filter-pill.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .filter-search {
+            flex: 1 1 200px;
+            max-width: 260px;
+            padding: 7px 12px !important;
+            font-size: 0.8rem !important;
+            border-radius: 999px !important;
+        }
+
         .table-wrap {
             overflow-x: auto;
             overflow-y: visible;
@@ -397,6 +439,7 @@
             .stat-box { padding: 12px 14px; }
             .stat-value { font-size: 1.2rem; }
             .actions-row button { flex: 1 1 auto; }
+            .filter-search { max-width: 100%; }
         }
     </style>
 </head>
@@ -502,6 +545,18 @@
                 <p class="helper-note warn-note">
                     Klik <strong>Salin Link</strong> untuk menyalin tautan khusus tamu (pastikan link sesuai dengan tamu sebelum dikirim), atau <strong>Hapus</strong> jika ada data yang salah — <strong>hati-hati dalam melakukan penghapusan karena data yang dihapus sepenuhnya tidak bisa dikembalikan</strong>.
                 </p>
+
+                <div class="filter-bar">
+                    <div class="filter-pills" id="guest-status-filters">
+                        <button type="button" class="filter-pill active" data-filter="all">Semua</button>
+                        <button type="button" class="filter-pill" data-filter="Menunggu">Menunggu</button>
+                        <button type="button" class="filter-pill" data-filter="Sudah Buka">Hanya Buka</button>
+                        <button type="button" class="filter-pill" data-filter="Hadir">Hadir</button>
+                        <button type="button" class="filter-pill" data-filter="Tidak Hadir">Tidak Hadir</button>
+                    </div>
+                    <input type="text" id="guest-search-input" class="filter-search" placeholder="Cari nama / kode tamu...">
+                </div>
+
                 <div class="table-wrap" id="guests-table-wrap">
                     <table>
                         <thead>
@@ -567,6 +622,16 @@
                 <p class="helper-note">
                     Catatan saat tamu menekan tombol buka tanda kasih atau salin rekening/alamat kado.
                 </p>
+
+                <div class="filter-bar">
+                    <div class="filter-pills" id="copy-log-filters">
+                        <button type="button" class="filter-pill active" data-filter="all">Semua</button>
+                        <button type="button" class="filter-pill" data-filter="open_gift">Klik Tanda Kasih</button>
+                        <button type="button" class="filter-pill" data-filter="copy_gift">Salin Rekening / Alamat</button>
+                    </div>
+                    <input type="text" id="copy-log-search" class="filter-search" placeholder="Cari nama / item...">
+                </div>
+
                 <div class="log-table-wrap" id="copy-logs-wrap">
                     <table>
                         <thead>
