@@ -199,6 +199,23 @@
             top: 0;
             z-index: 2;
         }
+        .log-table-wrap {
+            max-height: 300px;
+            overflow-y: auto;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-top: 8px;
+        }
+        .log-table-wrap thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .log-table-wrap table {
+            margin-top: 0;
+        }
         table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
         th, td {
             text-align: left;
@@ -510,7 +527,7 @@
                 <p class="helper-note">
                     Catatan siapa saja yang telah membuka tautan undangan beserta status terkininya (<strong>Sudah Buka</strong>, <strong>Hadir</strong>, atau <strong>Tidak Hadir</strong>).
                 </p>
-                <div class="table-wrap has-scroll">
+                <div class="log-table-wrap" id="open-logs-wrap">
                     <table>
                         <thead>
                             <tr>
@@ -550,7 +567,7 @@
                 <p class="helper-note">
                     Catatan saat tamu menekan tombol buka tanda kasih atau salin rekening/alamat kado.
                 </p>
-                <div class="table-wrap">
+                <div class="log-table-wrap" id="copy-logs-wrap">
                     <table>
                         <thead>
                             <tr>
