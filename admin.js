@@ -73,12 +73,19 @@ const els = {
     btnCopyPreviewLink: document.getElementById('btn-copy-preview-link'),
     btnOpenPreviewLink: document.getElementById('btn-open-preview-link'),
 
+    guestStatusFilters: document.getElementById('guest-status-filters'),
+    guestSearchInput: document.getElementById('guest-search-input'),
     guestsTableWrap: document.getElementById('guests-table-wrap'),
     guestsBody: document.getElementById('guests-table-body'),
+
     openLogsWrap: document.getElementById('open-logs-wrap'),
     openLogsBody: document.getElementById('open-logs-body'),
+
+    copyLogFilters: document.getElementById('copy-log-filters'),
+    copyLogSearch: document.getElementById('copy-log-search'),
     copyLogsWrap: document.getElementById('copy-logs-wrap'),
     copyLogsBody: document.getElementById('copy-logs-body'),
+
     adminWishesList: document.getElementById('admin-wishes-list'),
     wishesPagination: document.getElementById('wishes-pagination'),
     btnWishesPrev: document.getElementById('btn-wishes-prev'),
@@ -117,6 +124,13 @@ let unsubPolicy = null;
 let latestGuests = [];
 let latestRsvp = [];
 let latestOpenLogs = [];
+let latestCopyLogs = [];
+
+let guestStatusFilter = "all";
+let guestSearchQuery = "";
+let copyLogFilter = "all";
+let copyLogSearchQuery = "";
+
 let currentWishesPage = 1;
 let currentUserEmail = "";
 let currentPolicy = { allowAllAdmins: false, allowedEmails: [] };
@@ -206,9 +220,9 @@ function applyAuditVisibility() {
             .orderBy("copiedAt", "desc")
             .limit(100)
             .onSnapshot(snap => {
-                const logs = [];
-                snap.forEach(doc => logs.push(doc.data()));
-                renderCopyLogs(logs);
+                latestCopyLogs = [];
+                snap.forEach(doc => latestCopyLogs.push(doc.data()));
+                renderCopyLogs(latestCopyLogs);
             }, err => {
                 if (err && err.code !== "permission-denied") {
                     console.error("Error audit listener:", err);
@@ -366,29 +380,76 @@ function recalculateStats() {
     }
 }
 
+function initFilterControls() {
+    if (els.guestStatusFilters) {
+        els.guestStatusFilters.querySelectorAll('.filter-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.guestStatusFilters.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                guestStatusFilter = btn.getAttribute('data-filter') || "all";
+                renderGuestsTable();
+            });
+        });
+    }
+
+    if (els.guestSearchInput) {
+        els.guestSearchInput.addEventListener('input', () => {
+            guestSearchQuery = els.guestSearchInput.value.trim().toLowerCase();
+            renderGuestsTable();
+        });
+    }
+
+    if (els.copyLogFilters) {
+        els.copyLogFilters.querySelectorAll('.filter-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.copyLogFilters.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                copyLogFilter = btn.getAttribute('data-filter') || "all";
+                renderCopyLogs(latestCopyLogs);
+            });
+        });
+    }
+
+    if (els.copyLogSearch) {
+        els.copyLogSearch.addEventListener('input', () => {
+            copyLogSearchQuery = els.copyLogSearch.value.trim().toLowerCase();
+            renderCopyLogs(latestCopyLogs);
+        });
+    }
+}
+
 function renderGuestsTable() {
     els.guestsBody.innerHTML = "";
 
-    if (!latestGuests.length) {
+    const maps = buildGuestMaps();
+    const filteredGuests = latestGuests.filter(guest => {
+        const state = resolveGuestState(guest, maps);
+        const matchesStatus = guestStatusFilter === "all" || state.label === guestStatusFilter;
+        const haystack = `${guest.name || ""} ${guest.category || ""} ${guest.code || ""}`.toLowerCase();
+        const matchesSearch = !guestSearchQuery || haystack.includes(guestSearchQuery);
+        return matchesStatus && matchesSearch;
+    });
+
+    if (!filteredGuests.length) {
         if (els.guestsTableWrap) els.guestsTableWrap.classList.remove("has-scroll");
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 6;
         td.style.textAlign = "center";
         td.style.color = "#68726c";
-        td.textContent = "Belum ada tamu terdaftar.";
+        td.textContent = latestGuests.length
+            ? "Tidak ada tamu yang cocok dengan filter."
+            : "Belum ada tamu terdaftar.";
         tr.appendChild(td);
         els.guestsBody.appendChild(tr);
         return;
     }
 
     if (els.guestsTableWrap) {
-        els.guestsTableWrap.classList.toggle("has-scroll", latestGuests.length > ADMIN_CONFIG.guestScrollThreshold);
+        els.guestsTableWrap.classList.toggle("has-scroll", filteredGuests.length > ADMIN_CONFIG.guestScrollThreshold);
     }
 
-    const maps = buildGuestMaps();
-
-    latestGuests.forEach((guest, index) => {
+    filteredGuests.forEach((guest, index) => {
         const state = resolveGuestState(guest, maps);
         const tr = document.createElement('tr');
 
@@ -516,7 +577,7 @@ function renderOpenLogs(logs) {
             badge.textContent = st.label;
         } else {
             const rsvpAtt = maps.rsvpByCode.get(log.guestCode);
-            badge.className = `badge ${rsvpAtt ? "badge-hadir" : "badge-hadir"}`;
+            badge.className = "badge badge-hadir";
             badge.textContent = rsvpAtt || "Sudah Buka";
         }
         tdState.appendChild(badge);
@@ -735,10 +796,6 @@ function renderCopyLogs(logs) {
     if (!els.copyLogsBody) return;
     els.copyLogsBody.innerHTML = "";
 
-    if (els.copyLogsWrap) {
-        els.copyLogsWrap.classList.toggle("has-scroll", logs.length > ADMIN_CONFIG.auditScrollThreshold);
-    }
-
     const openCount = logs.filter(
         log => log.actionType === "open_gift" || log.label === "Buka Tanda Kasih"
     ).length;
@@ -748,19 +805,34 @@ function renderCopyLogs(logs) {
         els.statCopyCount.textContent = `${copyCount} Salin · ${openCount} Buka`;
     }
 
-    if (!logs.length) {
+    const filteredLogs = logs.filter(log => {
+        const isOpenAction = log.actionType === "open_gift" || log.label === "Buka Tanda Kasih";
+        const typeKey = isOpenAction ? "open_gift" : "copy_gift";
+        const matchesType = copyLogFilter === "all" || typeKey === copyLogFilter;
+        const haystack = `${log.guestName || ""} ${log.guestCode || ""} ${log.label || ""}`.toLowerCase();
+        const matchesSearch = !copyLogSearchQuery || haystack.includes(copyLogSearchQuery);
+        return matchesType && matchesSearch;
+    });
+
+    if (els.copyLogsWrap) {
+        els.copyLogsWrap.classList.toggle("has-scroll", filteredLogs.length > ADMIN_CONFIG.auditScrollThreshold);
+    }
+
+    if (!filteredLogs.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 4;
         td.style.textAlign = "center";
         td.style.color = "#68726c";
-        td.textContent = "Belum ada aktivitas buka atau salin tanda kasih.";
+        td.textContent = logs.length
+            ? "Tidak ada log yang cocok dengan filter."
+            : "Belum ada aktivitas buka atau salin tanda kasih.";
         tr.appendChild(td);
         els.copyLogsBody.appendChild(tr);
         return;
     }
 
-    logs.forEach(log => {
+    filteredLogs.forEach(log => {
         const isOpenAction = log.actionType === "open_gift" || log.label === "Buka Tanda Kasih";
         const tr = document.createElement('tr');
 
@@ -992,6 +1064,8 @@ els.loginForm.addEventListener('submit', async (e) => {
 els.btnLogout.addEventListener('click', async () => {
     await auth.signOut();
 });
+
+initFilterControls();
 
 auth.onAuthStateChanged(user => {
     if (user) {
