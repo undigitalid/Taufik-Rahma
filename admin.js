@@ -378,16 +378,6 @@ function savePreviousOrderSnapshot(currentList) {
     }
 }
 
-function loadPreviousOrderSnapshot() {
-    try {
-        const raw = localStorage.getItem(WISH_PREV_SNAPSHOT_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return [];
-    }
-}
-
 function clearPreviousOrderSnapshot() {
     try {
         localStorage.removeItem(WISH_PREV_SNAPSHOT_KEY);
@@ -430,33 +420,13 @@ async function restorePreviousOrOriginalOrder() {
     const baseChronological = getBaseChronologicalWishes(latestRsvp);
     if (!baseChronological.length) return;
 
-    const prevIds = loadPreviousOrderSnapshot();
-    const byId = new Map(baseChronological.map(item => [item.id, item]));
     const batch = db.batch();
-
-    if (prevIds.length > 0) {
-        const restoredList = [];
-        prevIds.forEach(id => {
-            if (byId.has(id)) {
-                restoredList.push(byId.get(id));
-                byId.delete(id);
-            }
-        });
-        byId.forEach(item => restoredList.push(item));
-
-        restoredList.forEach((item, idx) => {
-            const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
-            batch.update(ref, { customOrder: idx + 1 });
-        });
-        clearPreviousOrderSnapshot();
-        await batch.commit();
-        return;
-    }
-
     baseChronological.forEach(item => {
         const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
         batch.update(ref, { customOrder: null });
     });
+
+    clearPreviousOrderSnapshot();
     await batch.commit();
 }
 
@@ -784,7 +754,6 @@ function renderAdminWishes() {
     }
 
     const hasCustomOrder = latestRsvp.some(w => Number.isInteger(Number(w.customOrder)) && Number(w.customOrder) >= 1);
-    const hasPrevSnapshot = loadPreviousOrderSnapshot().length > 0;
 
     const toolbar = document.createElement('div');
     toolbar.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;";
@@ -793,7 +762,7 @@ function renderAdminWishes() {
     orderHint.style.cssText = "font-size:0.76rem; color:#68726c;";
     orderHint.textContent = hasCustomOrder
         ? "Posisi ucapan sedang dikustom otomatis. Klik lagi untuk ubah lagi."
-        : "Posisi ucapan mengikuti urutan asli (waktu masuk terbaru).";
+        : "Posisi ucapan mengikuti urutan waktu isi RSVP.";
 
     const orderBtnGroup = document.createElement('div');
     orderBtnGroup.className = "actions-row";
@@ -819,12 +788,12 @@ function renderAdminWishes() {
     btnRestoreOrder.type = "button";
     btnRestoreOrder.className = "btn-secondary btn-sm";
     btnRestoreOrder.textContent = "↩ Kembalikan";
-    btnRestoreOrder.disabled = !hasCustomOrder && !hasPrevSnapshot;
+    btnRestoreOrder.disabled = !hasCustomOrder;
     btnRestoreOrder.addEventListener('click', async () => {
         btnRestoreOrder.disabled = true;
         try {
             await restorePreviousOrOriginalOrder();
-            showToast("Posisi ucapan dikembalikan ke sebelumnya.");
+            showToast("Posisi ucapan dikembalikan sesuai waktu isi RSVP.");
         } catch (err) {
             console.error(err);
             showToast("Gagal mengembalikan posisi ucapan.", true);
