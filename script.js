@@ -201,6 +201,14 @@ if (DOM.btnOpen) {
         DOM.btnOpen.classList.add('btn-unlocking');
         recordInvitationOpen();
 
+        try {
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        } catch (err) {
+            // Abaikan jika browser menolak fullscreen
+        }
+
         const coverArch = document.querySelector('.cover-glass-overlay');
         if (coverArch) coverArch.style.transform = 'scale(1.05)';
 
@@ -583,8 +591,66 @@ function validateForm() {
 }
 
 // ============================================================================
-// 8. DATABASE INTEGRATION (FIREBASE FIRESTORE)
+// 8. DATABASE INTEGRATION (FIREBASE FIRESTORE) & CUSTOM WISH ORDERING
 // ============================================================================
+function getWishMillis(val) {
+    if (!val) return 0;
+    if (typeof val.toMillis === 'function') return val.toMillis();
+    const t = new Date(val).getTime();
+    return Number.isNaN(t) ? 0 : t;
+}
+
+function sortWishesByCustomOrder(rawDocs) {
+    const baseSorted = [...rawDocs]
+        .sort((a, b) => getWishMillis(b.waktu_submit) - getWishMillis(a.waktu_submit))
+        .map((item, idx) => ({
+            ...item,
+            originalOrder: idx + 1
+        }));
+
+    const total = baseSorted.length;
+    if (total === 0) return [];
+
+    const slots = new Array(total).fill(null);
+    const pinnedItems = [];
+    const remainingItems = [];
+
+    baseSorted.forEach(item => {
+        const rawPos = Number(item.customOrder);
+        if (Number.isInteger(rawPos) && rawPos >= 1) {
+            pinnedItems.push({ ...item, targetPos: Math.min(rawPos, total) });
+        } else {
+            remainingItems.push(item);
+        }
+    });
+
+    pinnedItems.sort((a, b) => a.targetPos - b.targetPos || a.originalOrder - b.originalOrder);
+
+    pinnedItems.forEach(item => {
+        let idx = item.targetPos - 1;
+        while (idx < total && slots[idx] !== null) {
+            idx++;
+        }
+        if (idx >= total) {
+            idx = slots.findIndex(slot => slot === null);
+        }
+        if (idx !== -1) {
+            slots[idx] = item;
+        } else {
+            remainingItems.push(item);
+        }
+    });
+
+    let remCursor = 0;
+    for (let i = 0; i < total; i++) {
+        if (slots[i] === null && remCursor < remainingItems.length) {
+            slots[i] = remainingItems[remCursor++];
+        }
+    }
+
+    return slots.filter(Boolean);
+}
+
 async function initDatabaseAndGuest() {
     if (CONFIG.firebase.apiKey && CONFIG.firebase.projectId && typeof firebase !== 'undefined') {
         try {
@@ -631,12 +697,13 @@ function initFirebaseRSVP() {
     STATE.db.collection(CONFIG.collections.rsvp)
         .orderBy("waktu_submit", "desc")
         .onSnapshot((snap) => {
-            STATE.allWishes = [];
+            const visibleDocs = [];
             snap.forEach(doc => {
                 const data = doc.data() || {};
                 if (data.hiddenOnSite === true) return;
-                STATE.allWishes.push({ id: doc.id, ...data });
+                visibleDocs.push({ id: doc.id, ...data });
             });
+            STATE.allWishes = sortWishesByCustomOrder(visibleDocs);
             renderWishes();
         }, (error) => {
             console.error("Firebase Snapshot Error:", error);
@@ -672,6 +739,7 @@ function initFirebaseRSVP() {
             ucapan: cleanUcapan,
             guestCode: STATE.guestCode || null,
             hiddenOnSite: false,
+            customOrder: null,
             adminReply: "",
             adminReaction: "",
             waktu_submit: firebase.firestore.FieldValue.serverTimestamp()
@@ -698,7 +766,8 @@ function initFirebaseRSVP() {
 
 function initLocalStorageFallback() {
     const saved = localStorage.getItem('weddingWishes');
-    STATE.allWishes = saved ? JSON.parse(saved) : [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    STATE.allWishes = sortWishesByCustomOrder(parsed.filter(item => item.hiddenOnSite !== true));
     renderWishes();
 
     if (!DOM.rsvp.form) return;
@@ -721,19 +790,23 @@ function initLocalStorageFallback() {
         }
 
         setTimeout(() => {
+            const rawSaved = localStorage.getItem('weddingWishes');
+            const currentList = rawSaved ? JSON.parse(rawSaved) : [];
             const newWish = {
                 nama: DOM.rsvp.name.value.trim(),
                 kehadiran: DOM.rsvp.attendance.value,
                 ucapan: DOM.rsvp.wish.value.trim(),
                 guestCode: STATE.guestCode || null,
                 hiddenOnSite: false,
+                customOrder: null,
                 adminReply: "",
                 adminReaction: "",
                 waktu_submit: new Date().toISOString()
             };
-            STATE.allWishes.unshift(newWish);
-            localStorage.setItem('weddingWishes', JSON.stringify(STATE.allWishes));
+            currentList.unshift(newWish);
+            localStorage.setItem('weddingWishes', JSON.stringify(currentList));
 
+            STATE.allWishes = sortWishesByCustomOrder(currentList.filter(item => item.hiddenOnSite !== true));
             STATE.currentWishesPage = 1;
             STATE.lastSubmitTime = Date.now();
             renderWishes();
