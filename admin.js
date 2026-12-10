@@ -235,6 +235,8 @@ function applyAuditVisibility() {
                 latestCopyLogs = [];
                 snap.forEach(doc => latestCopyLogs.push(doc.data()));
                 renderCopyLogs(latestCopyLogs);
+                renderGuestsTable();
+                recalculateStats();
             }, err => {
                 if (err && err.code !== "permission-denied") {
                     console.error("Error audit listener:", err);
@@ -454,6 +456,11 @@ function buildGuestMaps() {
 
     const openedCodes = new Set();
     latestOpenLogs.forEach(log => {
+        if (log.guestCode && log.guestCode !== "tanpa-kode") {
+            openedCodes.add(String(log.guestCode).trim());
+        }
+    });
+    latestCopyLogs.forEach(log => {
         if (log.guestCode && log.guestCode !== "tanpa-kode") {
             openedCodes.add(String(log.guestCode).trim());
         }
