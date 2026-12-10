@@ -31,7 +31,7 @@ const ADMIN_CONFIG = {
 };
 
 const WISH_PREV_SNAPSHOT_KEY = "taufikrahma_wish_prev_order_v1";
-const OPEN_RANK_CONTAINER_ID = "open-frequency-ranking-panel";
+const OPEN_FILTER_BAR_ID = "open-logs-sort-toolbar";
 
 function _dec(b64) {
     try {
@@ -134,7 +134,8 @@ let guestStatusFilter = "all";
 let guestSearchQuery = "";
 let copyLogFilter = "all";
 let copyLogSearchQuery = "";
-let openRankSortMode = "most";
+// "recent" = riwayat terbaru (tanggal & jam) | "most" = paling sering ke paling jarang | "least" = paling jarang ke paling sering
+let openViewMode = "recent";
 
 let currentWishesPage = 1;
 let currentUserEmail = "";
@@ -209,6 +210,10 @@ function canViewAudit(email, policy) {
 function applyAuditVisibility() {
     const primary = isPrimaryAdmin(currentUserEmail);
     const allowed = canViewAudit(currentUserEmail, currentPolicy);
+
+    if (!allowed && openViewMode !== "recent") {
+        openViewMode = "recent";
+    }
 
     if (els.statAuditCard) {
         els.statAuditCard.style.display = allowed ? "block" : "none";
@@ -661,153 +666,72 @@ function renderGuestsTable() {
     });
 }
 
-function getOrCreateOpenRankingPanel() {
-    let panel = document.getElementById(OPEN_RANK_CONTAINER_ID);
-    if (!panel && els.openLogsBody && els.openLogsWrap) {
-        const sectionEl = els.openLogsBody.closest("section");
-        if (sectionEl) {
-            panel = document.createElement("div");
-            panel.id = OPEN_RANK_CONTAINER_ID;
-            panel.style.cssText = "margin-bottom: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #fafbfa; display: none;";
-            sectionEl.insertBefore(panel, els.openLogsWrap);
-        }
+function ensureOpenFilterToolbar() {
+    if (!els.openLogsBody || !els.openLogsWrap) return null;
+    const sectionEl = els.openLogsBody.closest("section");
+    if (!sectionEl) return null;
+
+    let toolbar = document.getElementById(OPEN_FILTER_BAR_ID);
+    if (!toolbar) {
+        toolbar = document.createElement("div");
+        toolbar.id = OPEN_FILTER_BAR_ID;
+        toolbar.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;";
+        sectionEl.insertBefore(toolbar, els.openLogsWrap);
     }
-    return panel;
-}
 
-function renderOpenFrequencyRanking(logs) {
-    const panel = getOrCreateOpenRankingPanel();
-    if (!panel) return;
-
-    // Hanya tampil untuk admin utama atau admin yang diizinkan admin utama
+    // Hanya tampilkan filter urutan sering-ke-jarang untuk admin utama / admin yang diizinkan
     if (!canViewAudit(currentUserEmail, currentPolicy)) {
-        panel.style.display = "none";
-        panel.innerHTML = "";
-        return;
+        toolbar.style.display = "none";
+        toolbar.innerHTML = "";
+        return toolbar;
     }
 
-    if (!logs || !logs.length) {
-        panel.style.display = "none";
-        panel.innerHTML = "";
-        return;
+    toolbar.style.display = "flex";
+    toolbar.innerHTML = "";
+
+    const infoEl = document.createElement("span");
+    infoEl.style.cssText = "font-size: 0.76rem; color: #68726c;";
+    if (openViewMode === "most") {
+        infoEl.textContent = "Urutan: Paling sering buka sampai paling jarang (menampilkan waktu buka terakhir)";
+    } else if (openViewMode === "least") {
+        infoEl.textContent = "Urutan: Paling jarang buka sampai paling sering (menampilkan waktu buka terakhir)";
+    } else {
+        infoEl.textContent = "Riwayat pembukaan terbaru beserta tanggal & jam";
     }
 
-    panel.style.display = "block";
-    panel.innerHTML = "";
+    const pillWrap = document.createElement("div");
+    pillWrap.className = "filter-pills";
 
-    const guestByCode = new Map(latestGuests.map(g => [g.code, g]));
-    const countMap = new Map();
+    const modes = [
+        { key: "recent", label: "Terbaru (Jam)" },
+        { key: "most", label: "Paling Sering → Jarang" },
+        { key: "least", label: "Paling Jarang → Sering" }
+    ];
 
-    logs.forEach(log => {
-        const code = (log.guestCode || "").trim();
-        const guestObj = code ? guestByCode.get(code) : null;
-        const displayName = (guestObj && guestObj.name) || log.guestName || "Tamu Undangan";
-        const key = code || displayName.toLowerCase();
-        const tsMs = getLogMillis(log.openedAt);
-
-        const existing = countMap.get(key) || {
-            key,
-            name: displayName,
-            code: code || "-",
-            count: 0,
-            lastOpenedAt: 0
-        };
-        existing.count += 1;
-        if (tsMs > existing.lastOpenedAt) {
-            existing.lastOpenedAt = tsMs;
-        }
-        if (guestObj && guestObj.name) {
-            existing.name = guestObj.name;
-        }
-        countMap.set(key, existing);
+    modes.forEach(m => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `filter-pill${openViewMode === m.key ? " active" : ""}`;
+        btn.textContent = m.label;
+        btn.addEventListener("click", () => {
+            openViewMode = m.key;
+            renderOpenLogs(latestOpenLogs);
+        });
+        pillWrap.appendChild(btn);
     });
 
-    const rankedList = [...countMap.values()].sort((a, b) => {
-        if (openRankSortMode === "least") {
-            return a.count - b.count || b.lastOpenedAt - a.lastOpenedAt || a.name.localeCompare(b.name, "id");
-        }
-        return b.count - a.count || b.lastOpenedAt - a.lastOpenedAt || a.name.localeCompare(b.name, "id");
-    });
-
-    const headerRow = document.createElement("div");
-    headerRow.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;";
-
-    const titleEl = document.createElement("div");
-    titleEl.style.cssText = "font-size: 0.78rem; font-weight: 700; color: var(--primary);";
-    titleEl.textContent = openRankSortMode === "least"
-        ? `Urutan Buka Undangan: Paling Jarang ke Paling Sering (${rankedList.length} tamu)`
-        : `Urutan Buka Undangan: Paling Sering ke Paling Bawah (${rankedList.length} tamu)`;
-
-    const filterGroup = document.createElement("div");
-    filterGroup.className = "filter-pills";
-
-    const btnMost = document.createElement("button");
-    btnMost.type = "button";
-    btnMost.className = `filter-pill${openRankSortMode === "most" ? " active" : ""}`;
-    btnMost.textContent = "Paling Sering → Bawah";
-    btnMost.addEventListener("click", () => {
-        openRankSortMode = "most";
-        renderOpenFrequencyRanking(latestOpenLogs);
-    });
-
-    const btnLeast = document.createElement("button");
-    btnLeast.type = "button";
-    btnLeast.className = `filter-pill${openRankSortMode === "least" ? " active" : ""}`;
-    btnLeast.textContent = "Paling Jarang → Sering";
-    btnLeast.addEventListener("click", () => {
-        openRankSortMode = "least";
-        renderOpenFrequencyRanking(latestOpenLogs);
-    });
-
-    filterGroup.appendChild(btnMost);
-    filterGroup.appendChild(btnLeast);
-    headerRow.appendChild(titleEl);
-    headerRow.appendChild(filterGroup);
-    panel.appendChild(headerRow);
-
-    const listWrap = document.createElement("div");
-    listWrap.style.cssText = "display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto;";
-
-    rankedList.forEach((entry, idx) => {
-        const item = document.createElement("div");
-        item.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: #fff; border: 1px solid var(--border); font-size: 0.78rem;";
-
-        const left = document.createElement("div");
-        left.style.cssText = "display: flex; align-items: center; gap: 8px; min-width: 0;";
-
-        const rankBadge = document.createElement("span");
-        rankBadge.className = `badge ${openRankSortMode === "most" && idx < 3 ? "badge-hadir" : "badge-menunggu"}`;
-        rankBadge.textContent = `#${idx + 1}`;
-
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = entry.name;
-        nameSpan.style.cssText = "font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
-
-        left.appendChild(rankBadge);
-        left.appendChild(nameSpan);
-
-        const countBadge = document.createElement("span");
-        countBadge.className = "code-pill";
-        countBadge.textContent = `${entry.count}x`;
-
-        item.appendChild(left);
-        item.appendChild(countBadge);
-        listWrap.appendChild(item);
-    });
-
-    panel.appendChild(listWrap);
+    toolbar.appendChild(infoEl);
+    toolbar.appendChild(pillWrap);
+    return toolbar;
 }
 
 function renderOpenLogs(logs) {
-    renderOpenFrequencyRanking(logs);
+    ensureOpenFilterToolbar();
     if (!els.openLogsBody) return;
     els.openLogsBody.innerHTML = "";
 
-    if (els.openLogsWrap) {
-        els.openLogsWrap.classList.toggle("has-scroll", logs.length > ADMIN_CONFIG.auditScrollThreshold);
-    }
-
     if (!logs.length) {
+        if (els.openLogsWrap) els.openLogsWrap.classList.remove("has-scroll");
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 4;
@@ -821,6 +745,98 @@ function renderOpenLogs(logs) {
 
     const maps = buildGuestMaps();
     const guestByCode = new Map(latestGuests.map(g => [g.code, g]));
+
+    const allowFreqFilter = canViewAudit(currentUserEmail, currentPolicy);
+    if (allowFreqFilter && (openViewMode === "most" || openViewMode === "least")) {
+        const freqMap = new Map();
+
+        logs.forEach(log => {
+            const code = (log.guestCode || "").trim();
+            const guestObj = code ? guestByCode.get(code) : null;
+            const name = (guestObj && guestObj.name) || log.guestName || "Tamu Undangan";
+            const key = code || name.toLowerCase();
+            const tsMs = getLogMillis(log.openedAt);
+
+            const current = freqMap.get(key) || {
+                key,
+                code: code || "-",
+                name,
+                count: 0,
+                latestOpenedAt: log.openedAt,
+                latestMillis: 0,
+                guestObj
+            };
+
+            current.count += 1;
+            if (tsMs >= current.latestMillis) {
+                current.latestMillis = tsMs;
+                current.latestOpenedAt = log.openedAt;
+            }
+            if (guestObj && guestObj.name) {
+                current.name = guestObj.name;
+                current.guestObj = guestObj;
+            }
+            freqMap.set(key, current);
+        });
+
+        const sortedGuests = [...freqMap.values()].sort((a, b) => {
+            if (openViewMode === "least") {
+                return a.count - b.count || b.latestMillis - a.latestMillis || a.name.localeCompare(b.name, "id");
+            }
+            return b.count - a.count || b.latestMillis - a.latestMillis || a.name.localeCompare(b.name, "id");
+        });
+
+        if (els.openLogsWrap) {
+            els.openLogsWrap.classList.toggle("has-scroll", sortedGuests.length > ADMIN_CONFIG.auditScrollThreshold);
+        }
+
+        sortedGuests.forEach((entry, idx) => {
+            const tr = document.createElement('tr');
+
+            const tdTime = document.createElement('td');
+            tdTime.textContent = formatTimestamp(entry.latestOpenedAt);
+
+            const tdGuest = document.createElement('td');
+            tdGuest.textContent = `#${idx + 1} · ${entry.name}`;
+
+            const tdCode = document.createElement('td');
+            const pill = document.createElement('span');
+            pill.className = "code-pill";
+            pill.textContent = entry.code;
+            tdCode.appendChild(pill);
+
+            const tdState = document.createElement('td');
+            const badge = document.createElement('span');
+            if (entry.guestObj) {
+                const st = resolveGuestState(entry.guestObj, maps);
+                badge.className = `badge ${st.badgeClass}`;
+                badge.textContent = st.label;
+            } else {
+                const rsvpAtt = maps.rsvpByCode.get(entry.code);
+                badge.className = "badge badge-hadir";
+                badge.textContent = rsvpAtt || "Sudah Buka";
+            }
+
+            const freqPill = document.createElement('span');
+            freqPill.className = "code-pill";
+            freqPill.style.marginLeft = "6px";
+            freqPill.textContent = `${entry.count}x buka`;
+
+            tdState.appendChild(badge);
+            tdState.appendChild(freqPill);
+
+            tr.appendChild(tdTime);
+            tr.appendChild(tdGuest);
+            tr.appendChild(tdCode);
+            tr.appendChild(tdState);
+            els.openLogsBody.appendChild(tr);
+        });
+        return;
+    }
+
+    if (els.openLogsWrap) {
+        els.openLogsWrap.classList.toggle("has-scroll", logs.length > ADMIN_CONFIG.auditScrollThreshold);
+    }
 
     logs.forEach(log => {
         const tr = document.createElement('tr');
