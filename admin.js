@@ -323,47 +323,35 @@ function getBaseChronologicalWishes(rawList) {
 
 function computeOrderedWishes(rawList) {
     const baseSorted = getBaseChronologicalWishes(rawList);
-    const total = baseSorted.length;
-    if (total === 0) return [];
+    if (!baseSorted.length) return [];
 
-    const slots = new Array(total).fill(null);
-    const pinnedItems = [];
-    const remainingItems = [];
-
-    baseSorted.forEach(item => {
-        const rawPos = Number(item.customOrder);
-        if (Number.isInteger(rawPos) && rawPos >= 1) {
-            pinnedItems.push({ ...item, targetPos: Math.min(rawPos, total) });
-        } else {
-            remainingItems.push(item);
-        }
+    const hasAnyCustom = baseSorted.some(item => {
+        const n = Number(item.customOrder);
+        return Number.isInteger(n) && n >= 1;
     });
 
-    pinnedItems.sort((a, b) => a.targetPos - b.targetPos || a.originalOrder - b.originalOrder);
-
-    pinnedItems.forEach(item => {
-        let idx = item.targetPos - 1;
-        while (idx < total && slots[idx] !== null) {
-            idx++;
-        }
-        if (idx >= total) {
-            idx = slots.findIndex(slot => slot === null);
-        }
-        if (idx !== -1) {
-            slots[idx] = item;
-        } else {
-            remainingItems.push(item);
-        }
-    });
-
-    let remCursor = 0;
-    for (let i = 0; i < total; i++) {
-        if (slots[i] === null && remCursor < remainingItems.length) {
-            slots[i] = remainingItems[remCursor++];
-        }
+    if (!hasAnyCustom) {
+        return baseSorted.map((item, idx) => ({
+            ...item,
+            displayOrder: idx + 1
+        }));
     }
 
-    return slots.filter(Boolean).map((item, idx) => ({
+    const freshItems = [];
+    const customItems = [];
+
+    baseSorted.forEach(item => {
+        const n = Number(item.customOrder);
+        if (Number.isInteger(n) && n >= 1) {
+            customItems.push(item);
+        } else {
+            freshItems.push(item);
+        }
+    });
+
+    customItems.sort((a, b) => Number(a.customOrder) - Number(b.customOrder) || a.originalOrder - b.originalOrder);
+
+    return [...freshItems, ...customItems].map((item, idx) => ({
         ...item,
         displayOrder: idx + 1
     }));
@@ -761,7 +749,7 @@ function renderAdminWishes() {
     const orderHint = document.createElement('span');
     orderHint.style.cssText = "font-size:0.76rem; color:#68726c;";
     orderHint.textContent = hasCustomOrder
-        ? "Posisi ucapan sedang dikustom otomatis. Klik lagi untuk ubah lagi."
+        ? "Posisi ucapan dikustom otomatis (ucapan baru tetap di paling atas)."
         : "Posisi ucapan mengikuti urutan waktu isi RSVP.";
 
     const orderBtnGroup = document.createElement('div');
