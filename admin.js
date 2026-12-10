@@ -31,6 +31,7 @@ const ADMIN_CONFIG = {
 };
 
 const WISH_PREV_SNAPSHOT_KEY = "taufikrahma_wish_prev_order_v1";
+const OPEN_RANK_CONTAINER_ID = "open-frequency-ranking-panel";
 
 function _dec(b64) {
     try {
@@ -133,6 +134,7 @@ let guestStatusFilter = "all";
 let guestSearchQuery = "";
 let copyLogFilter = "all";
 let copyLogSearchQuery = "";
+let openRankSortMode = "most";
 
 let currentWishesPage = 1;
 let currentUserEmail = "";
@@ -218,6 +220,8 @@ function applyAuditVisibility() {
         els.ownerAccessPanel.classList.toggle("show", primary);
     }
 
+    renderOpenLogs(latestOpenLogs);
+
     if (allowed && !unsubLogs && AUDIT_COLLECTION) {
         unsubLogs = db.collection(AUDIT_COLLECTION)
             .orderBy("copiedAt", "desc")
@@ -289,7 +293,9 @@ function showLinkPreview(guestName, code, link) {
 
 function formatTimestamp(ts) {
     if (!ts) return "-";
-    const date = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+    const date = typeof ts.toDate === "function"
+        ? ts.toDate()
+        : (ts && typeof ts.seconds === "number" ? new Date(ts.seconds * 1000) : new Date(ts));
     if (Number.isNaN(date.getTime())) return "-";
     return date.toLocaleString("id-ID", {
         day: "2-digit",
@@ -297,6 +303,14 @@ function formatTimestamp(ts) {
         hour: "2-digit",
         minute: "2-digit"
     });
+}
+
+function getLogMillis(val) {
+    if (!val) return 0;
+    if (typeof val.toMillis === "function") return val.toMillis();
+    if (typeof val.seconds === "number") return val.seconds * 1000;
+    const t = new Date(val).getTime();
+    return Number.isNaN(t) ? 0 : t;
 }
 
 function normalizeAttendanceStatus(rawStatus) {
@@ -308,6 +322,7 @@ function normalizeAttendanceStatus(rawStatus) {
 function getWishMillis(val) {
     if (!val) return 0;
     if (typeof val.toMillis === "function") return val.toMillis();
+    if (val && typeof val.seconds === "number") return val.seconds * 1000;
     const t = new Date(val).getTime();
     return Number.isNaN(t) ? 0 : t;
 }
@@ -646,7 +661,145 @@ function renderGuestsTable() {
     });
 }
 
+function getOrCreateOpenRankingPanel() {
+    let panel = document.getElementById(OPEN_RANK_CONTAINER_ID);
+    if (!panel && els.openLogsBody && els.openLogsWrap) {
+        const sectionEl = els.openLogsBody.closest("section");
+        if (sectionEl) {
+            panel = document.createElement("div");
+            panel.id = OPEN_RANK_CONTAINER_ID;
+            panel.style.cssText = "margin-bottom: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #fafbfa; display: none;";
+            sectionEl.insertBefore(panel, els.openLogsWrap);
+        }
+    }
+    return panel;
+}
+
+function renderOpenFrequencyRanking(logs) {
+    const panel = getOrCreateOpenRankingPanel();
+    if (!panel) return;
+
+    // Hanya tampil untuk admin utama atau admin yang diizinkan admin utama
+    if (!canViewAudit(currentUserEmail, currentPolicy)) {
+        panel.style.display = "none";
+        panel.innerHTML = "";
+        return;
+    }
+
+    if (!logs || !logs.length) {
+        panel.style.display = "none";
+        panel.innerHTML = "";
+        return;
+    }
+
+    panel.style.display = "block";
+    panel.innerHTML = "";
+
+    const guestByCode = new Map(latestGuests.map(g => [g.code, g]));
+    const countMap = new Map();
+
+    logs.forEach(log => {
+        const code = (log.guestCode || "").trim();
+        const guestObj = code ? guestByCode.get(code) : null;
+        const displayName = (guestObj && guestObj.name) || log.guestName || "Tamu Undangan";
+        const key = code || displayName.toLowerCase();
+        const tsMs = getLogMillis(log.openedAt);
+
+        const existing = countMap.get(key) || {
+            key,
+            name: displayName,
+            code: code || "-",
+            count: 0,
+            lastOpenedAt: 0
+        };
+        existing.count += 1;
+        if (tsMs > existing.lastOpenedAt) {
+            existing.lastOpenedAt = tsMs;
+        }
+        if (guestObj && guestObj.name) {
+            existing.name = guestObj.name;
+        }
+        countMap.set(key, existing);
+    });
+
+    const rankedList = [...countMap.values()].sort((a, b) => {
+        if (openRankSortMode === "least") {
+            return a.count - b.count || b.lastOpenedAt - a.lastOpenedAt || a.name.localeCompare(b.name, "id");
+        }
+        return b.count - a.count || b.lastOpenedAt - a.lastOpenedAt || a.name.localeCompare(b.name, "id");
+    });
+
+    const headerRow = document.createElement("div");
+    headerRow.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;";
+
+    const titleEl = document.createElement("div");
+    titleEl.style.cssText = "font-size: 0.78rem; font-weight: 700; color: var(--primary);";
+    titleEl.textContent = openRankSortMode === "least"
+        ? `Urutan Buka Undangan: Paling Jarang ke Paling Sering (${rankedList.length} tamu)`
+        : `Urutan Buka Undangan: Paling Sering ke Paling Bawah (${rankedList.length} tamu)`;
+
+    const filterGroup = document.createElement("div");
+    filterGroup.className = "filter-pills";
+
+    const btnMost = document.createElement("button");
+    btnMost.type = "button";
+    btnMost.className = `filter-pill${openRankSortMode === "most" ? " active" : ""}`;
+    btnMost.textContent = "Paling Sering → Bawah";
+    btnMost.addEventListener("click", () => {
+        openRankSortMode = "most";
+        renderOpenFrequencyRanking(latestOpenLogs);
+    });
+
+    const btnLeast = document.createElement("button");
+    btnLeast.type = "button";
+    btnLeast.className = `filter-pill${openRankSortMode === "least" ? " active" : ""}`;
+    btnLeast.textContent = "Paling Jarang → Sering";
+    btnLeast.addEventListener("click", () => {
+        openRankSortMode = "least";
+        renderOpenFrequencyRanking(latestOpenLogs);
+    });
+
+    filterGroup.appendChild(btnMost);
+    filterGroup.appendChild(btnLeast);
+    headerRow.appendChild(titleEl);
+    headerRow.appendChild(filterGroup);
+    panel.appendChild(headerRow);
+
+    const listWrap = document.createElement("div");
+    listWrap.style.cssText = "display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto;";
+
+    rankedList.forEach((entry, idx) => {
+        const item = document.createElement("div");
+        item.style.cssText = "display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: #fff; border: 1px solid var(--border); font-size: 0.78rem;";
+
+        const left = document.createElement("div");
+        left.style.cssText = "display: flex; align-items: center; gap: 8px; min-width: 0;";
+
+        const rankBadge = document.createElement("span");
+        rankBadge.className = `badge ${openRankSortMode === "most" && idx < 3 ? "badge-hadir" : "badge-menunggu"}`;
+        rankBadge.textContent = `#${idx + 1}`;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = entry.name;
+        nameSpan.style.cssText = "font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+
+        left.appendChild(rankBadge);
+        left.appendChild(nameSpan);
+
+        const countBadge = document.createElement("span");
+        countBadge.className = "code-pill";
+        countBadge.textContent = `${entry.count}x`;
+
+        item.appendChild(left);
+        item.appendChild(countBadge);
+        listWrap.appendChild(item);
+    });
+
+    panel.appendChild(listWrap);
+}
+
 function renderOpenLogs(logs) {
+    renderOpenFrequencyRanking(logs);
     if (!els.openLogsBody) return;
     els.openLogsBody.innerHTML = "";
 
@@ -669,7 +822,7 @@ function renderOpenLogs(logs) {
     const maps = buildGuestMaps();
     const guestByCode = new Map(latestGuests.map(g => [g.code, g]));
 
-    logs.slice(0, 50).forEach(log => {
+    logs.forEach(log => {
         const tr = document.createElement('tr');
 
         const tdTime = document.createElement('td');
@@ -1078,13 +1231,12 @@ function startListeners() {
 
     if (ADMIN_CONFIG.collections.openLogs) {
         unsubOpenLogs = db.collection(ADMIN_CONFIG.collections.openLogs)
-            .orderBy("openedAt", "desc")
-            .limit(200)
             .onSnapshot(snap => {
                 latestOpenLogs = [];
                 snap.forEach(doc => {
                     latestOpenLogs.push({ id: doc.id, ...doc.data() });
                 });
+                latestOpenLogs.sort((a, b) => getLogMillis(b.openedAt) - getLogMillis(a.openedAt));
                 renderGuestsTable();
                 renderOpenLogs(latestOpenLogs);
                 recalculateStats();
