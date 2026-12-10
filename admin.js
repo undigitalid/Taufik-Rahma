@@ -123,6 +123,7 @@ let unsubPolicy = null;
 
 let latestGuests = [];
 let latestRsvp = [];
+let orderedWishes = [];
 let latestOpenLogs = [];
 let latestCopyLogs = [];
 
@@ -300,6 +301,91 @@ function normalizeAttendanceStatus(rawStatus) {
     if (rawStatus === "Hadir") return "Hadir";
     if (rawStatus === "Berhalangan" || rawStatus === "Tidak Hadir") return "Tidak Hadir";
     return "";
+}
+
+function getWishMillis(val) {
+    if (!val) return 0;
+    if (typeof val.toMillis === "function") return val.toMillis();
+    const t = new Date(val).getTime();
+    return Number.isNaN(t) ? 0 : t;
+}
+
+function computeOrderedWishes(rawList) {
+    const baseSorted = [...rawList]
+        .sort((a, b) => getWishMillis(b.waktu_submit) - getWishMillis(a.waktu_submit))
+        .map((item, idx) => ({
+            ...item,
+            originalOrder: idx + 1
+        }));
+
+    const total = baseSorted.length;
+    if (total === 0) return [];
+
+    const slots = new Array(total).fill(null);
+    const pinnedItems = [];
+    const remainingItems = [];
+
+    baseSorted.forEach(item => {
+        const rawPos = Number(item.customOrder);
+        if (Number.isInteger(rawPos) && rawPos >= 1) {
+            pinnedItems.push({ ...item, targetPos: Math.min(rawPos, total) });
+        } else {
+            remainingItems.push(item);
+        }
+    });
+
+    pinnedItems.sort((a, b) => a.targetPos - b.targetPos || a.originalOrder - b.originalOrder);
+
+    pinnedItems.forEach(item => {
+        let idx = item.targetPos - 1;
+        while (idx < total && slots[idx] !== null) {
+            idx++;
+        }
+        if (idx >= total) {
+            idx = slots.findIndex(slot => slot === null);
+        }
+        if (idx !== -1) {
+            slots[idx] = item;
+        } else {
+            remainingItems.push(item);
+        }
+    });
+
+    let remCursor = 0;
+    for (let i = 0; i < total; i++) {
+        if (slots[i] === null && remCursor < remainingItems.length) {
+            slots[i] = remainingItems[remCursor++];
+        }
+    }
+
+    return slots.filter(Boolean).map((item, idx) => ({
+        ...item,
+        displayOrder: idx + 1
+    }));
+}
+
+async function applyOrderedSequenceToFirestore(nextList) {
+    const batch = db.batch();
+    nextList.forEach((item, idx) => {
+        const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
+        batch.update(ref, { customOrder: idx + 1 });
+    });
+    await batch.commit();
+}
+
+async function resetSingleWishOrder(wishId) {
+    await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wishId).update({
+        customOrder: null
+    });
+}
+
+async function resetAllWishesOrder() {
+    const batch = db.batch();
+    latestRsvp.forEach(item => {
+        const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
+        batch.update(ref, { customOrder: null });
+    });
+    await batch.commit();
 }
 
 function buildGuestMaps() {
@@ -612,7 +698,9 @@ function renderAdminWishes() {
     if (!els.adminWishesList) return;
     els.adminWishesList.innerHTML = "";
 
-    if (!latestRsvp.length) {
+    orderedWishes = computeOrderedWishes(latestRsvp);
+
+    if (!orderedWishes.length) {
         currentWishesPage = 1;
         updateWishesPaginationUI(0, 1);
         const emptyEl = document.createElement('p');
@@ -623,20 +711,55 @@ function renderAdminWishes() {
         return;
     }
 
+    const hasCustomOrder = latestRsvp.some(w => Number.isInteger(Number(w.customOrder)) && Number(w.customOrder) >= 1);
+
+    const toolbar = document.createElement('div');
+    toolbar.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;";
+
+    const orderHint = document.createElement('span');
+    orderHint.style.cssText = "font-size:0.76rem; color:#68726c;";
+    orderHint.textContent = hasCustomOrder
+        ? "Urutan kustom aktif untuk tampilan undangan utama."
+        : "Menampilkan urutan asli berdasarkan waktu masuk terbaru.";
+
+    const btnResetAll = document.createElement('button');
+    btnResetAll.type = "button";
+    btnResetAll.className = "btn-secondary btn-sm";
+    btnResetAll.textContent = "Kembalikan Semua ke Semula";
+    btnResetAll.disabled = !hasCustomOrder;
+    btnResetAll.addEventListener('click', async () => {
+        btnResetAll.disabled = true;
+        try {
+            await resetAllWishesOrder();
+            showToast("Semua posisi ucapan dikembalikan ke urutan semula.");
+        } catch (err) {
+            console.error(err);
+            showToast("Gagal mereset urutan ucapan.", true);
+            btnResetAll.disabled = false;
+        }
+    });
+
+    toolbar.appendChild(orderHint);
+    toolbar.appendChild(btnResetAll);
+    els.adminWishesList.appendChild(toolbar);
+
     const perPage = ADMIN_CONFIG.wishesPerPage;
-    const totalPages = Math.max(1, Math.ceil(latestRsvp.length / perPage));
+    const totalPages = Math.max(1, Math.ceil(orderedWishes.length / perPage));
     if (currentWishesPage > totalPages) {
         currentWishesPage = totalPages;
     }
 
     const startIdx = (currentWishesPage - 1) * perPage;
-    const pageItems = latestRsvp.slice(startIdx, startIdx + perPage);
-    updateWishesPaginationUI(latestRsvp.length, totalPages);
+    const pageItems = orderedWishes.slice(startIdx, startIdx + perPage);
+    updateWishesPaginationUI(orderedWishes.length, totalPages);
 
     const reactions = ["", "🤍", "🙏", "✨", "🥰", "🎉"];
 
     pageItems.forEach(wish => {
         const isHidden = wish.hiddenOnSite === true;
+        const currentPosIdx = orderedWishes.findIndex(item => item.id === wish.id);
+        const hasOwnCustom = Number.isInteger(Number(wish.customOrder)) && Number(wish.customOrder) >= 1;
+
         const card = document.createElement('div');
         card.className = `wish-mod-card${isHidden ? " is-hidden-wish" : ""}`;
 
@@ -658,9 +781,15 @@ function renderAdminWishes() {
         visSpan.style.marginLeft = "6px";
         visSpan.textContent = isHidden ? "Disembunyikan" : "Tampil di Web";
 
+        const posSpan = document.createElement('span');
+        posSpan.className = "code-pill";
+        posSpan.style.marginLeft = "6px";
+        posSpan.textContent = `Posisi #${currentPosIdx + 1} · Asli #${wish.originalOrder}`;
+
         titleWrap.appendChild(strongName);
         titleWrap.appendChild(statusSpan);
         titleWrap.appendChild(visSpan);
+        titleWrap.appendChild(posSpan);
 
         const btnGroup = document.createElement('div');
         btnGroup.className = "actions-row";
@@ -716,6 +845,98 @@ function renderAdminWishes() {
         wishText.className = "wish-mod-text";
         wishText.textContent = `"${wish.ucapan || ""}"`;
 
+        // Baris kontrol posisi ucapan di halaman undangan utama
+        const orderRow = document.createElement('div');
+        orderRow.className = "wish-reply-row";
+        orderRow.style.marginBottom = "10px";
+
+        const btnUp = document.createElement('button');
+        btnUp.type = "button";
+        btnUp.className = "btn-secondary btn-sm";
+        btnUp.textContent = "↑ Naik";
+        btnUp.disabled = currentPosIdx <= 0;
+        btnUp.addEventListener('click', async () => {
+            if (currentPosIdx <= 0) return;
+            const next = [...orderedWishes];
+            const [moved] = next.splice(currentPosIdx, 1);
+            next.splice(currentPosIdx - 1, 0, moved);
+            try {
+                await applyOrderedSequenceToFirestore(next);
+                showToast(`Posisi "${wish.nama}" naik ke #${currentPosIdx}.`);
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengubah posisi.", true);
+            }
+        });
+
+        const btnDown = document.createElement('button');
+        btnDown.type = "button";
+        btnDown.className = "btn-secondary btn-sm";
+        btnDown.textContent = "↓ Turun";
+        btnDown.disabled = currentPosIdx >= orderedWishes.length - 1;
+        btnDown.addEventListener('click', async () => {
+            if (currentPosIdx >= orderedWishes.length - 1) return;
+            const next = [...orderedWishes];
+            const [moved] = next.splice(currentPosIdx, 1);
+            next.splice(currentPosIdx + 1, 0, moved);
+            try {
+                await applyOrderedSequenceToFirestore(next);
+                showToast(`Posisi "${wish.nama}" turun ke #${currentPosIdx + 2}.`);
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengubah posisi.", true);
+            }
+        });
+
+        const inputPos = document.createElement('input');
+        inputPos.type = "number";
+        inputPos.min = "1";
+        inputPos.max = String(orderedWishes.length);
+        inputPos.value = String(currentPosIdx + 1);
+        inputPos.style.width = "72px";
+        inputPos.style.padding = "6px 8px";
+        inputPos.style.fontSize = "0.78rem";
+        inputPos.title = "Nomor posisi tujuan (1 = paling atas)";
+
+        const btnSetPos = document.createElement('button');
+        btnSetPos.type = "button";
+        btnSetPos.className = "btn-accent btn-sm";
+        btnSetPos.textContent = "Set Posisi";
+        btnSetPos.addEventListener('click', async () => {
+            const target = Math.min(Math.max(parseInt(inputPos.value, 10) || 1, 1), orderedWishes.length);
+            const next = [...orderedWishes];
+            const [moved] = next.splice(currentPosIdx, 1);
+            next.splice(target - 1, 0, moved);
+            try {
+                await applyOrderedSequenceToFirestore(next);
+                showToast(`Posisi "${wish.nama}" diatur ke #${target}.`);
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengatur posisi.", true);
+            }
+        });
+
+        const btnResetSingle = document.createElement('button');
+        btnResetSingle.type = "button";
+        btnResetSingle.className = "btn-secondary btn-sm";
+        btnResetSingle.textContent = "Kembalikan Posisi";
+        btnResetSingle.disabled = !hasOwnCustom;
+        btnResetSingle.addEventListener('click', async () => {
+            try {
+                await resetSingleWishOrder(wish.id);
+                showToast(`Posisi "${wish.nama}" dikembalikan ke semula.`);
+            } catch (err) {
+                console.error(err);
+                showToast("Gagal mengembalikan posisi.", true);
+            }
+        });
+
+        orderRow.appendChild(btnUp);
+        orderRow.appendChild(btnDown);
+        orderRow.appendChild(inputPos);
+        orderRow.appendChild(btnSetPos);
+        orderRow.appendChild(btnResetSingle);
+
         const replyRow = document.createElement('div');
         replyRow.className = "wish-reply-row";
 
@@ -768,6 +989,7 @@ function renderAdminWishes() {
 
         card.appendChild(topRow);
         card.appendChild(wishText);
+        card.appendChild(orderRow);
         card.appendChild(replyRow);
         els.adminWishesList.appendChild(card);
     });
