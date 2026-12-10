@@ -30,6 +30,8 @@ const ADMIN_CONFIG = {
     }
 };
 
+const WISH_PREV_SNAPSHOT_KEY = "taufikrahma_wish_prev_order_v1";
+
 function _dec(b64) {
     try {
         return atob(b64);
@@ -310,14 +312,17 @@ function getWishMillis(val) {
     return Number.isNaN(t) ? 0 : t;
 }
 
-function computeOrderedWishes(rawList) {
-    const baseSorted = [...rawList]
+function getBaseChronologicalWishes(rawList) {
+    return [...rawList]
         .sort((a, b) => getWishMillis(b.waktu_submit) - getWishMillis(a.waktu_submit))
         .map((item, idx) => ({
             ...item,
             originalOrder: idx + 1
         }));
+}
 
+function computeOrderedWishes(rawList) {
+    const baseSorted = getBaseChronologicalWishes(rawList);
     const total = baseSorted.length;
     if (total === 0) return [];
 
@@ -364,24 +369,91 @@ function computeOrderedWishes(rawList) {
     }));
 }
 
-async function applyOrderedSequenceToFirestore(nextList) {
+function savePreviousOrderSnapshot(currentList) {
+    try {
+        const ids = currentList.map(item => item.id);
+        localStorage.setItem(WISH_PREV_SNAPSHOT_KEY, JSON.stringify(ids));
+    } catch (err) {
+        console.warn("Gagal menyimpan snapshot urutan sebelumnya:", err);
+    }
+}
+
+function loadPreviousOrderSnapshot() {
+    try {
+        const raw = localStorage.getItem(WISH_PREV_SNAPSHOT_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function clearPreviousOrderSnapshot() {
+    try {
+        localStorage.removeItem(WISH_PREV_SNAPSHOT_KEY);
+    } catch {}
+}
+
+function buildAutoCustomSequence(currentList) {
+    const n = currentList.length;
+    if (n <= 1) return [...currentList];
+
+    const rotated = currentList.map((_, idx) => currentList[(idx + Math.max(1, Math.floor(n / 2))) % n]);
+    for (let i = rotated.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rotated[i], rotated[j]] = [rotated[j], rotated[i]];
+    }
+
+    const sameOrder = rotated.every((item, idx) => currentList[idx] && item.id === currentList[idx].id);
+    if (sameOrder && n > 1) {
+        [rotated[0], rotated[1]] = [rotated[1], rotated[0]];
+    }
+    return rotated;
+}
+
+async function applyAutoCustomOrder() {
+    const currentSeq = computeOrderedWishes(latestRsvp);
+    if (currentSeq.length <= 1) return;
+
+    savePreviousOrderSnapshot(currentSeq);
+
+    const nextSeq = buildAutoCustomSequence(currentSeq);
     const batch = db.batch();
-    nextList.forEach((item, idx) => {
+    nextSeq.forEach((item, idx) => {
         const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
         batch.update(ref, { customOrder: idx + 1 });
     });
     await batch.commit();
 }
 
-async function resetSingleWishOrder(wishId) {
-    await db.collection(ADMIN_CONFIG.collections.rsvp).doc(wishId).update({
-        customOrder: null
-    });
-}
+async function restorePreviousOrOriginalOrder() {
+    const baseChronological = getBaseChronologicalWishes(latestRsvp);
+    if (!baseChronological.length) return;
 
-async function resetAllWishesOrder() {
+    const prevIds = loadPreviousOrderSnapshot();
+    const byId = new Map(baseChronological.map(item => [item.id, item]));
     const batch = db.batch();
-    latestRsvp.forEach(item => {
+
+    if (prevIds.length > 0) {
+        const restoredList = [];
+        prevIds.forEach(id => {
+            if (byId.has(id)) {
+                restoredList.push(byId.get(id));
+                byId.delete(id);
+            }
+        });
+        byId.forEach(item => restoredList.push(item));
+
+        restoredList.forEach((item, idx) => {
+            const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
+            batch.update(ref, { customOrder: idx + 1 });
+        });
+        clearPreviousOrderSnapshot();
+        await batch.commit();
+        return;
+    }
+
+    baseChronological.forEach(item => {
         const ref = db.collection(ADMIN_CONFIG.collections.rsvp).doc(item.id);
         batch.update(ref, { customOrder: null });
     });
@@ -712,6 +784,7 @@ function renderAdminWishes() {
     }
 
     const hasCustomOrder = latestRsvp.some(w => Number.isInteger(Number(w.customOrder)) && Number(w.customOrder) >= 1);
+    const hasPrevSnapshot = loadPreviousOrderSnapshot().length > 0;
 
     const toolbar = document.createElement('div');
     toolbar.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;";
@@ -719,28 +792,50 @@ function renderAdminWishes() {
     const orderHint = document.createElement('span');
     orderHint.style.cssText = "font-size:0.76rem; color:#68726c;";
     orderHint.textContent = hasCustomOrder
-        ? "Urutan kustom aktif untuk tampilan undangan utama."
-        : "Menampilkan urutan asli berdasarkan waktu masuk terbaru.";
+        ? "Posisi ucapan sedang dikustom otomatis. Klik lagi untuk ubah lagi."
+        : "Posisi ucapan mengikuti urutan asli (waktu masuk terbaru).";
 
-    const btnResetAll = document.createElement('button');
-    btnResetAll.type = "button";
-    btnResetAll.className = "btn-secondary btn-sm";
-    btnResetAll.textContent = "Kembalikan Semua ke Semula";
-    btnResetAll.disabled = !hasCustomOrder;
-    btnResetAll.addEventListener('click', async () => {
-        btnResetAll.disabled = true;
+    const orderBtnGroup = document.createElement('div');
+    orderBtnGroup.className = "actions-row";
+
+    const btnAutoCustom = document.createElement('button');
+    btnAutoCustom.type = "button";
+    btnAutoCustom.className = "btn-accent btn-sm";
+    btnAutoCustom.textContent = hasCustomOrder ? "↻ Ubah Posisi Lagi" : "✦ Acak / Custom Posisi";
+    btnAutoCustom.disabled = orderedWishes.length <= 1;
+    btnAutoCustom.addEventListener('click', async () => {
+        btnAutoCustom.disabled = true;
         try {
-            await resetAllWishesOrder();
-            showToast("Semua posisi ucapan dikembalikan ke urutan semula.");
+            await applyAutoCustomOrder();
+            showToast("Posisi ucapan diperbarui otomatis.");
         } catch (err) {
             console.error(err);
-            showToast("Gagal mereset urutan ucapan.", true);
-            btnResetAll.disabled = false;
+            showToast("Gagal mengubah posisi ucapan.", true);
+            btnAutoCustom.disabled = false;
         }
     });
 
+    const btnRestoreOrder = document.createElement('button');
+    btnRestoreOrder.type = "button";
+    btnRestoreOrder.className = "btn-secondary btn-sm";
+    btnRestoreOrder.textContent = "↩ Kembalikan";
+    btnRestoreOrder.disabled = !hasCustomOrder && !hasPrevSnapshot;
+    btnRestoreOrder.addEventListener('click', async () => {
+        btnRestoreOrder.disabled = true;
+        try {
+            await restorePreviousOrOriginalOrder();
+            showToast("Posisi ucapan dikembalikan ke sebelumnya.");
+        } catch (err) {
+            console.error(err);
+            showToast("Gagal mengembalikan posisi ucapan.", true);
+            btnRestoreOrder.disabled = false;
+        }
+    });
+
+    orderBtnGroup.appendChild(btnAutoCustom);
+    orderBtnGroup.appendChild(btnRestoreOrder);
     toolbar.appendChild(orderHint);
-    toolbar.appendChild(btnResetAll);
+    toolbar.appendChild(orderBtnGroup);
     els.adminWishesList.appendChild(toolbar);
 
     const perPage = ADMIN_CONFIG.wishesPerPage;
@@ -758,7 +853,6 @@ function renderAdminWishes() {
     pageItems.forEach(wish => {
         const isHidden = wish.hiddenOnSite === true;
         const currentPosIdx = orderedWishes.findIndex(item => item.id === wish.id);
-        const hasOwnCustom = Number.isInteger(Number(wish.customOrder)) && Number(wish.customOrder) >= 1;
 
         const card = document.createElement('div');
         card.className = `wish-mod-card${isHidden ? " is-hidden-wish" : ""}`;
@@ -845,98 +939,6 @@ function renderAdminWishes() {
         wishText.className = "wish-mod-text";
         wishText.textContent = `"${wish.ucapan || ""}"`;
 
-        // Baris kontrol posisi ucapan di halaman undangan utama
-        const orderRow = document.createElement('div');
-        orderRow.className = "wish-reply-row";
-        orderRow.style.marginBottom = "10px";
-
-        const btnUp = document.createElement('button');
-        btnUp.type = "button";
-        btnUp.className = "btn-secondary btn-sm";
-        btnUp.textContent = "↑ Naik";
-        btnUp.disabled = currentPosIdx <= 0;
-        btnUp.addEventListener('click', async () => {
-            if (currentPosIdx <= 0) return;
-            const next = [...orderedWishes];
-            const [moved] = next.splice(currentPosIdx, 1);
-            next.splice(currentPosIdx - 1, 0, moved);
-            try {
-                await applyOrderedSequenceToFirestore(next);
-                showToast(`Posisi "${wish.nama}" naik ke #${currentPosIdx}.`);
-            } catch (err) {
-                console.error(err);
-                showToast("Gagal mengubah posisi.", true);
-            }
-        });
-
-        const btnDown = document.createElement('button');
-        btnDown.type = "button";
-        btnDown.className = "btn-secondary btn-sm";
-        btnDown.textContent = "↓ Turun";
-        btnDown.disabled = currentPosIdx >= orderedWishes.length - 1;
-        btnDown.addEventListener('click', async () => {
-            if (currentPosIdx >= orderedWishes.length - 1) return;
-            const next = [...orderedWishes];
-            const [moved] = next.splice(currentPosIdx, 1);
-            next.splice(currentPosIdx + 1, 0, moved);
-            try {
-                await applyOrderedSequenceToFirestore(next);
-                showToast(`Posisi "${wish.nama}" turun ke #${currentPosIdx + 2}.`);
-            } catch (err) {
-                console.error(err);
-                showToast("Gagal mengubah posisi.", true);
-            }
-        });
-
-        const inputPos = document.createElement('input');
-        inputPos.type = "number";
-        inputPos.min = "1";
-        inputPos.max = String(orderedWishes.length);
-        inputPos.value = String(currentPosIdx + 1);
-        inputPos.style.width = "72px";
-        inputPos.style.padding = "6px 8px";
-        inputPos.style.fontSize = "0.78rem";
-        inputPos.title = "Nomor posisi tujuan (1 = paling atas)";
-
-        const btnSetPos = document.createElement('button');
-        btnSetPos.type = "button";
-        btnSetPos.className = "btn-accent btn-sm";
-        btnSetPos.textContent = "Set Posisi";
-        btnSetPos.addEventListener('click', async () => {
-            const target = Math.min(Math.max(parseInt(inputPos.value, 10) || 1, 1), orderedWishes.length);
-            const next = [...orderedWishes];
-            const [moved] = next.splice(currentPosIdx, 1);
-            next.splice(target - 1, 0, moved);
-            try {
-                await applyOrderedSequenceToFirestore(next);
-                showToast(`Posisi "${wish.nama}" diatur ke #${target}.`);
-            } catch (err) {
-                console.error(err);
-                showToast("Gagal mengatur posisi.", true);
-            }
-        });
-
-        const btnResetSingle = document.createElement('button');
-        btnResetSingle.type = "button";
-        btnResetSingle.className = "btn-secondary btn-sm";
-        btnResetSingle.textContent = "Kembalikan Posisi";
-        btnResetSingle.disabled = !hasOwnCustom;
-        btnResetSingle.addEventListener('click', async () => {
-            try {
-                await resetSingleWishOrder(wish.id);
-                showToast(`Posisi "${wish.nama}" dikembalikan ke semula.`);
-            } catch (err) {
-                console.error(err);
-                showToast("Gagal mengembalikan posisi.", true);
-            }
-        });
-
-        orderRow.appendChild(btnUp);
-        orderRow.appendChild(btnDown);
-        orderRow.appendChild(inputPos);
-        orderRow.appendChild(btnSetPos);
-        orderRow.appendChild(btnResetSingle);
-
         const replyRow = document.createElement('div');
         replyRow.className = "wish-reply-row";
 
@@ -989,7 +991,6 @@ function renderAdminWishes() {
 
         card.appendChild(topRow);
         card.appendChild(wishText);
-        card.appendChild(orderRow);
         card.appendChild(replyRow);
         els.adminWishesList.appendChild(card);
     });
